@@ -1,0 +1,100 @@
+project:
+  name: "Latent Blockholder Influence and Overhang"
+  slug: "latent_blockholder_influence"
+  remote_root: "/scratch/nt612/Github/Latent Blockholder Influence and Overhang"
+  local_root_policy: "operate only inside the working directory"
+
+sample:
+  warmup_start: "2001-01-01"
+  main_start: "2004-01-01"
+  main_end: "2023-12-31"
+  forward_oos_start: "2024-01-01"
+  forward_oos_end: "2025-12-31"
+  demo_start: "2026-01-01"
+  demo_end: "2026-12-31"
+
+universe:
+  share_codes: [10, 11]
+  exchange_codes: [1, 2, 3]
+  min_price: 5.0
+  min_market_cap_musd_main: 50.0
+  microcap_percentile_cut: 0.2
+
+timing:
+  market_close_time: "16:00:00"
+  timezone: "America/New_York"
+  after_close_available_next_trading_day: true
+  monthly_signal_lag_months: 1
+
+wrds:
+  max_probe_rows: 1000
+  full_start: "2001-01-01"
+  full_end: "2026-12-31"
+  concurrent_shards: 2
+  block_table_hint: "block_all"
+  required_libraries:
+    - crsp
+    - comp
+  optional_libraries:
+    - ibes
+    - taq
+
+edgar:
+  enabled: true
+  rate_limit_seconds: 0.15
+  max_filings_smoke: 25
+  max_filings_full: null
+
+fred:
+  enabled: true
+  series:
+    vix: "VIXCLS"
+
+features:
+  winsorize_pcts: [0.01, 0.99]
+  rank_within_month: true
+  influence_components:
+    - first_13d_flag
+    - g_to_d_switch_flag
+    - activism_text_score
+    - voting_power_score
+    - accumulation_velocity
+    - filer_success_score
+  overhang_components:
+    - reduction_flag
+    - negative_amendment_count
+    - near_threshold_exit_flag
+    - stale_passive_block_score
+    - exit_hazard_score
+    - illiquid_supply_score
+
+models:
+  random_seed: 1378
+  train_end_year: 2014
+  validation_start_year: 2015
+  validation_end_year: 2018
+  test_start_year: 2019
+  test_end_year: 2023
+  forward_oos_start_year: 2024
+  forward_oos_end_year: 2025
+  target: "ret_excess_fwd_1m"
+  min_train_months: 60
+  top_bottom_quantile: 0.1
+  gpu_text_embeddings: true
+  sequence_model_enabled: true
+
+portfolio:
+  rebalance: "monthly"
+  weighting: "equal"
+  long_quantile: 0.9
+  short_quantile: 0.1
+  one_way_cost_bps: [0, 25, 50, 100]
+  max_weight_single_name: 0.02
+  min_adv_musd: 1.0
+
+outputs:
+  manifest_dir: "data/manifest"
+  figure_dir: "artifacts/figures"
+  table_dir: "artifacts/tables"
+  dashboard_dir: "artifacts/dashboard"
+

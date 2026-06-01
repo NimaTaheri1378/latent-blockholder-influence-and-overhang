@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "latent-blockholder-influence"
+version = "0.1.0"
+description = "Point-in-time WRDS/EDGAR asset-pricing pipeline for blockholder influence and overhang."
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "pyyaml",
+  "requests",
+  "scipy",
+  "statsmodels",
+  "scikit-learn",
+  "matplotlib",
+  "seaborn",
+  "plotly",
+]
+
+[project.optional-dependencies]
+wrds = ["wrds", "psycopg2-binary", "sqlalchemy"]
+ml = ["lightgbm", "xgboost", "shap", "torch", "sentence-transformers"]
+dash = ["dash"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+lbi = "lbi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
