@@ -1,0 +1,24 @@
+{
+  "cols": 6,
+  "columns": [
+    "date",
+    "mktrf",
+    "smb",
+    "hml",
+    "rf",
+    "umd"
+  ],
+  "created_utc": "2026-06-01T18:32:50+00:00",
+  "date_max": "2021-03-01",
+  "date_min": "2021-01-01",
+  "duplicate_keys": 0,
+  "key_cols": [
+    "date"
+  ],
+  "mode": "smoke",
+  "name": "ff_monthly",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/raw/ff_monthly_smoke.parquet",
+  "rows": 3,
+  "sql_hash": "1dd5599a55160c55f31afa5c2f7add0a2b39d8454a29b9f8cbc36f40abc79270",
+  "status": "pass"
+}

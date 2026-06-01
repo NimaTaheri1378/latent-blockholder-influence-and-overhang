@@ -1,0 +1,10 @@
+{
+  "created_utc": "2026-06-01T18:43:23+00:00",
+  "mode": "smoke",
+  "name": "figures",
+  "outputs": [
+    "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/signal_deciles_smoke.png"
+  ],
+  "rows": 1,
+  "status": "pass"
+}

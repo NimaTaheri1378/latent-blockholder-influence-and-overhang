@@ -38,6 +38,7 @@ python -m lbi.cli build-features --config configs/project.yml
 python -m lbi.cli run-econ --config configs/project.yml
 python -m lbi.cli run-ml --config configs/project.yml
 python -m lbi.cli backtest --config configs/project.yml
+python -m lbi.cli run-diagnostics --config configs/project.yml
 python -m lbi.cli make-figures --config configs/project.yml
 python -m lbi.cli make-dashboard --config configs/project.yml
 ```
@@ -45,3 +46,22 @@ python -m lbi.cli make-dashboard --config configs/project.yml
 Use `scripts/run_remote_stage.ps1` from Windows to copy code to Amarel and attach stages to
 the existing allocation with `srun --jobid=55316108`.
 
+## Current Full-Run Status
+
+See `docs/RESULTS_SUMMARY.md` and `docs/READINESS_AUDIT.md` for the 2026-06-01 full-run
+results and proposal-coverage audit.
+
+Key outputs from the cleaned run:
+
+- Feature panel: 1,216,365 firm-months, zero duplicate `permno`-month keys.
+- Fama-MacBeth `managed_signal` slope: 0.0109, Newey-West t-stat 2.42.
+- Best 25 bps strategy variant: `pred_elastic_net_smooth3_q90_r1`, annual return 10.0%,
+  Sharpe 0.65.
+- LightGBM mean monthly rank IC: 0.0483 over 71 OOS months.
+- Dashboard index: `artifacts/dashboard/index_full.html` in the private-output workspace.
+
+Heavy extensions still required before making paper claims about text or daily CARs:
+
+- full 13D accession-level Item 4 text enrichment;
+- matched-event-window CRSP daily pulls;
+- TAQ-calibrated cost appendix.

@@ -1,0 +1,41 @@
+{
+  "cols": 0,
+  "created_utc": "2026-06-01T18:38:08+00:00",
+  "features": [
+    "bii",
+    "boi",
+    "managed_signal",
+    "filings_count",
+    "first_13d_flag",
+    "g_to_d_switch_flag",
+    "reduction_flag",
+    "negative_amendment_count",
+    "near_threshold_exit_flag",
+    "activism_text_score",
+    "voting_power_score",
+    "accumulation_velocity",
+    "filer_success_score",
+    "pct_of_class_mean",
+    "pct_of_class_max",
+    "me_musd",
+    "turnover",
+    "illiq_proxy",
+    "analyst_count",
+    "forecast_dispersion"
+  ],
+  "metrics": [],
+  "metrics_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/ml_metrics_smoke.csv",
+  "mode": "smoke",
+  "name": "ml",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/processed/predictions_monthly_smoke.parquet",
+  "rows": 0,
+  "sequence_status": {
+    "cuda_available": true,
+    "enabled": true,
+    "event_rows": 41680,
+    "gpu_device": "NVIDIA A100-PCIE-40GB",
+    "gpu_smoke_mean": 3.2420806884765625,
+    "torch_version": "2.6.0+cu124"
+  },
+  "status": "blocked"
+}

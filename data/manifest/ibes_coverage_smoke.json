@@ -1,0 +1,8 @@
+{
+  "created_utc": "2026-06-01T18:32:51+00:00",
+  "fallback": "Use non-IBES attention controls.",
+  "mode": "smoke",
+  "name": "ibes_coverage",
+  "reason": "(psycopg2.errors.UndefinedTable) relation \"ibes.iclink\" does not exist\nLINE 10:         left join ibes.iclink as l\n                           ^\n\n[SQL: \n        select\n            l.permno,\n            s.ticker as ibes_ticker,\n            s.statpers,\n            max(s.numest) as analyst_count,\n            avg(s.stdev) as forecast_dispersion,\n            avg(s.meanest) as mean_forecast\n        from ibes.statsum_epsus as s\n        left join ibes.iclink as l\n          on s.ticker = l.ticker\n         and l.score in (0, 1, 2)\n        where s.statpers between '2021-01-01' and '2021-03-31'\n          and s.fpi = '1'\n        group by l.permno, s.ticker, s.statpers\n        order by l.permno, s.statpers\n        limit 1000\n    ]\n(Background on this error at: https://sqlalche.me/e/20/f405)",
+  "status": "blocked"
+}

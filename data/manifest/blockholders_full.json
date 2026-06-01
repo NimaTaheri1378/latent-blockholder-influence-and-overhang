@@ -1,0 +1,661 @@
+{
+  "cols": 18,
+  "columns": [
+    "accession_no",
+    "form_type",
+    "filed_date",
+    "accepted_datetime",
+    "issuer_cik",
+    "issuer_name",
+    "issuer_ticker",
+    "issuer_cusip",
+    "holder_name",
+    "holder_cik",
+    "shares_beneficially_owned",
+    "pct_of_class",
+    "sole_vote",
+    "shared_vote",
+    "sole_dispositive",
+    "shared_dispositive",
+    "item4_text",
+    "edgar_index_filename"
+  ],
+  "created_utc": "2026-06-01T18:51:05+00:00",
+  "duplicate_keys": 701882,
+  "filed_date_max": "2026-05-28",
+  "filed_date_min": "2001-01-02",
+  "key_cols": [
+    "accession_no"
+  ],
+  "mode": "full",
+  "name": "edgar_13dg_index",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/raw/blockholders_full.parquet",
+  "quarters_fetched": [
+    {
+      "quarter": 1,
+      "rows": 38203,
+      "status": 200,
+      "year": 2001
+    },
+    {
+      "quarter": 2,
+      "rows": 6972,
+      "status": 200,
+      "year": 2001
+    },
+    {
+      "quarter": 3,
+      "rows": 5975,
+      "status": 200,
+      "year": 2001
+    },
+    {
+      "quarter": 4,
+      "rows": 6335,
+      "status": 200,
+      "year": 2001
+    },
+    {
+      "quarter": 1,
+      "rows": 35001,
+      "status": 200,
+      "year": 2002
+    },
+    {
+      "quarter": 2,
+      "rows": 6821,
+      "status": 200,
+      "year": 2002
+    },
+    {
+      "quarter": 3,
+      "rows": 6095,
+      "status": 200,
+      "year": 2002
+    },
+    {
+      "quarter": 4,
+      "rows": 6400,
+      "status": 200,
+      "year": 2002
+    },
+    {
+      "quarter": 1,
+      "rows": 33994,
+      "status": 200,
+      "year": 2003
+    },
+    {
+      "quarter": 2,
+      "rows": 6616,
+      "status": 200,
+      "year": 2003
+    },
+    {
+      "quarter": 3,
+      "rows": 6432,
+      "status": 200,
+      "year": 2003
+    },
+    {
+      "quarter": 4,
+      "rows": 6763,
+      "status": 200,
+      "year": 2003
+    },
+    {
+      "quarter": 1,
+      "rows": 34910,
+      "status": 200,
+      "year": 2004
+    },
+    {
+      "quarter": 2,
+      "rows": 6970,
+      "status": 200,
+      "year": 2004
+    },
+    {
+      "quarter": 3,
+      "rows": 6151,
+      "status": 200,
+      "year": 2004
+    },
+    {
+      "quarter": 4,
+      "rows": 6644,
+      "status": 200,
+      "year": 2004
+    },
+    {
+      "quarter": 1,
+      "rows": 36592,
+      "status": 200,
+      "year": 2005
+    },
+    {
+      "quarter": 2,
+      "rows": 7373,
+      "status": 200,
+      "year": 2005
+    },
+    {
+      "quarter": 3,
+      "rows": 6818,
+      "status": 200,
+      "year": 2005
+    },
+    {
+      "quarter": 4,
+      "rows": 7034,
+      "status": 200,
+      "year": 2005
+    },
+    {
+      "quarter": 1,
+      "rows": 41135,
+      "status": 200,
+      "year": 2006
+    },
+    {
+      "quarter": 2,
+      "rows": 7875,
+      "status": 200,
+      "year": 2006
+    },
+    {
+      "quarter": 3,
+      "rows": 7012,
+      "status": 200,
+      "year": 2006
+    },
+    {
+      "quarter": 4,
+      "rows": 8411,
+      "status": 200,
+      "year": 2006
+    },
+    {
+      "quarter": 1,
+      "rows": 43918,
+      "status": 200,
+      "year": 2007
+    },
+    {
+      "quarter": 2,
+      "rows": 8325,
+      "status": 200,
+      "year": 2007
+    },
+    {
+      "quarter": 3,
+      "rows": 8885,
+      "status": 200,
+      "year": 2007
+    },
+    {
+      "quarter": 4,
+      "rows": 9058,
+      "status": 200,
+      "year": 2007
+    },
+    {
+      "quarter": 1,
+      "rows": 47314,
+      "status": 200,
+      "year": 2008
+    },
+    {
+      "quarter": 2,
+      "rows": 8031,
+      "status": 200,
+      "year": 2008
+    },
+    {
+      "quarter": 3,
+      "rows": 7698,
+      "status": 200,
+      "year": 2008
+    },
+    {
+      "quarter": 4,
+      "rows": 8465,
+      "status": 200,
+      "year": 2008
+    },
+    {
+      "quarter": 1,
+      "rows": 45194,
+      "status": 200,
+      "year": 2009
+    },
+    {
+      "quarter": 2,
+      "rows": 6783,
+      "status": 200,
+      "year": 2009
+    },
+    {
+      "quarter": 3,
+      "rows": 6019,
+      "status": 200,
+      "year": 2009
+    },
+    {
+      "quarter": 4,
+      "rows": 6171,
+      "status": 200,
+      "year": 2009
+    },
+    {
+      "quarter": 1,
+      "rows": 38640,
+      "status": 200,
+      "year": 2010
+    },
+    {
+      "quarter": 2,
+      "rows": 6812,
+      "status": 200,
+      "year": 2010
+    },
+    {
+      "quarter": 3,
+      "rows": 5637,
+      "status": 200,
+      "year": 2010
+    },
+    {
+      "quarter": 4,
+      "rows": 5883,
+      "status": 200,
+      "year": 2010
+    },
+    {
+      "quarter": 1,
+      "rows": 36756,
+      "status": 200,
+      "year": 2011
+    },
+    {
+      "quarter": 2,
+      "rows": 6271,
+      "status": 200,
+      "year": 2011
+    },
+    {
+      "quarter": 3,
+      "rows": 5695,
+      "status": 200,
+      "year": 2011
+    },
+    {
+      "quarter": 4,
+      "rows": 5029,
+      "status": 200,
+      "year": 2011
+    },
+    {
+      "quarter": 1,
+      "rows": 36694,
+      "status": 200,
+      "year": 2012
+    },
+    {
+      "quarter": 2,
+      "rows": 5711,
+      "status": 200,
+      "year": 2012
+    },
+    {
+      "quarter": 3,
+      "rows": 4774,
+      "status": 200,
+      "year": 2012
+    },
+    {
+      "quarter": 4,
+      "rows": 5382,
+      "status": 200,
+      "year": 2012
+    },
+    {
+      "quarter": 1,
+      "rows": 38379,
+      "status": 200,
+      "year": 2013
+    },
+    {
+      "quarter": 2,
+      "rows": 5778,
+      "status": 200,
+      "year": 2013
+    },
+    {
+      "quarter": 3,
+      "rows": 5256,
+      "status": 200,
+      "year": 2013
+    },
+    {
+      "quarter": 4,
+      "rows": 5593,
+      "status": 200,
+      "year": 2013
+    },
+    {
+      "quarter": 1,
+      "rows": 38877,
+      "status": 200,
+      "year": 2014
+    },
+    {
+      "quarter": 2,
+      "rows": 5807,
+      "status": 200,
+      "year": 2014
+    },
+    {
+      "quarter": 3,
+      "rows": 5569,
+      "status": 200,
+      "year": 2014
+    },
+    {
+      "quarter": 4,
+      "rows": 5859,
+      "status": 200,
+      "year": 2014
+    },
+    {
+      "quarter": 1,
+      "rows": 40462,
+      "status": 200,
+      "year": 2015
+    },
+    {
+      "quarter": 2,
+      "rows": 5945,
+      "status": 200,
+      "year": 2015
+    },
+    {
+      "quarter": 3,
+      "rows": 6788,
+      "status": 200,
+      "year": 2015
+    },
+    {
+      "quarter": 4,
+      "rows": 5787,
+      "status": 200,
+      "year": 2015
+    },
+    {
+      "quarter": 1,
+      "rows": 41224,
+      "status": 200,
+      "year": 2016
+    },
+    {
+      "quarter": 2,
+      "rows": 5541,
+      "status": 200,
+      "year": 2016
+    },
+    {
+      "quarter": 3,
+      "rows": 5582,
+      "status": 200,
+      "year": 2016
+    },
+    {
+      "quarter": 4,
+      "rows": 5677,
+      "status": 200,
+      "year": 2016
+    },
+    {
+      "quarter": 1,
+      "rows": 38998,
+      "status": 200,
+      "year": 2017
+    },
+    {
+      "quarter": 2,
+      "rows": 5656,
+      "status": 200,
+      "year": 2017
+    },
+    {
+      "quarter": 3,
+      "rows": 5279,
+      "status": 200,
+      "year": 2017
+    },
+    {
+      "quarter": 4,
+      "rows": 5288,
+      "status": 200,
+      "year": 2017
+    },
+    {
+      "quarter": 1,
+      "rows": 38168,
+      "status": 200,
+      "year": 2018
+    },
+    {
+      "quarter": 2,
+      "rows": 5449,
+      "status": 200,
+      "year": 2018
+    },
+    {
+      "quarter": 3,
+      "rows": 4998,
+      "status": 200,
+      "year": 2018
+    },
+    {
+      "quarter": 4,
+      "rows": 5259,
+      "status": 200,
+      "year": 2018
+    },
+    {
+      "quarter": 1,
+      "rows": 38209,
+      "status": 200,
+      "year": 2019
+    },
+    {
+      "quarter": 2,
+      "rows": 5059,
+      "status": 200,
+      "year": 2019
+    },
+    {
+      "quarter": 3,
+      "rows": 4681,
+      "status": 200,
+      "year": 2019
+    },
+    {
+      "quarter": 4,
+      "rows": 4831,
+      "status": 200,
+      "year": 2019
+    },
+    {
+      "quarter": 1,
+      "rows": 37505,
+      "status": 200,
+      "year": 2020
+    },
+    {
+      "quarter": 2,
+      "rows": 5694,
+      "status": 200,
+      "year": 2020
+    },
+    {
+      "quarter": 3,
+      "rows": 5260,
+      "status": 200,
+      "year": 2020
+    },
+    {
+      "quarter": 4,
+      "rows": 6142,
+      "status": 200,
+      "year": 2020
+    },
+    {
+      "quarter": 1,
+      "rows": 41680,
+      "status": 200,
+      "year": 2021
+    },
+    {
+      "quarter": 2,
+      "rows": 5938,
+      "status": 200,
+      "year": 2021
+    },
+    {
+      "quarter": 3,
+      "rows": 6415,
+      "status": 200,
+      "year": 2021
+    },
+    {
+      "quarter": 4,
+      "rows": 6447,
+      "status": 200,
+      "year": 2021
+    },
+    {
+      "quarter": 1,
+      "rows": 46707,
+      "status": 200,
+      "year": 2022
+    },
+    {
+      "quarter": 2,
+      "rows": 5679,
+      "status": 200,
+      "year": 2022
+    },
+    {
+      "quarter": 3,
+      "rows": 5657,
+      "status": 200,
+      "year": 2022
+    },
+    {
+      "quarter": 4,
+      "rows": 5161,
+      "status": 200,
+      "year": 2022
+    },
+    {
+      "quarter": 1,
+      "rows": 43148,
+      "status": 200,
+      "year": 2023
+    },
+    {
+      "quarter": 2,
+      "rows": 5580,
+      "status": 200,
+      "year": 2023
+    },
+    {
+      "quarter": 3,
+      "rows": 5358,
+      "status": 200,
+      "year": 2023
+    },
+    {
+      "quarter": 4,
+      "rows": 5829,
+      "status": 200,
+      "year": 2023
+    },
+    {
+      "quarter": 1,
+      "rows": 40090,
+      "status": 200,
+      "year": 2024
+    },
+    {
+      "quarter": 2,
+      "rows": 5565,
+      "status": 200,
+      "year": 2024
+    },
+    {
+      "quarter": 3,
+      "rows": 5638,
+      "status": 200,
+      "year": 2024
+    },
+    {
+      "quarter": 4,
+      "rows": 21268,
+      "status": 200,
+      "year": 2024
+    },
+    {
+      "quarter": 1,
+      "rows": 7,
+      "status": 200,
+      "year": 2025
+    },
+    {
+      "quarter": 2,
+      "rows": 3,
+      "status": 200,
+      "year": 2025
+    },
+    {
+      "quarter": 3,
+      "rows": 1,
+      "status": 200,
+      "year": 2025
+    },
+    {
+      "quarter": 4,
+      "rows": 0,
+      "status": 200,
+      "year": 2025
+    },
+    {
+      "quarter": 1,
+      "rows": 2,
+      "status": 200,
+      "year": 2026
+    },
+    {
+      "quarter": 2,
+      "rows": 7,
+      "status": 200,
+      "year": 2026
+    },
+    {
+      "quarter": 3,
+      "rows": 0,
+      "status": 200,
+      "year": 2026
+    },
+    {
+      "quarter": 4,
+      "rows": 0,
+      "status": 200,
+      "year": 2026
+    }
+  ],
+  "rows": 1412457,
+  "status": "pass"
+}

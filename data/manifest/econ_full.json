@@ -1,0 +1,71 @@
+{
+  "cols": 58,
+  "created_utc": "2026-06-01T20:10:42+00:00",
+  "decile_summary": {
+    "mean": 0.0017917681133677466,
+    "months": 287,
+    "se_nw": 0.0015062051669443813,
+    "t_nw": 1.1895910017376206
+  },
+  "fm_terms": [
+    {
+      "coef": 0.008862950262927187,
+      "months": 287,
+      "se_nw": 0.004010894411533076,
+      "t_nw": 2.20971916823398,
+      "term": "const"
+    },
+    {
+      "coef": 0.0037148591730929758,
+      "months": 287,
+      "se_nw": 0.006990391485799541,
+      "t_nw": 0.5314236235036958,
+      "term": "bii"
+    },
+    {
+      "coef": -0.006486219021283678,
+      "months": 287,
+      "se_nw": 0.01018900140796223,
+      "t_nw": -0.6365902566482128,
+      "term": "boi"
+    },
+    {
+      "coef": 0.010201078080602525,
+      "months": 287,
+      "se_nw": 0.004890785253701384,
+      "t_nw": 2.085775095703143,
+      "term": "managed_signal"
+    },
+    {
+      "coef": -3.856958829507645e-08,
+      "months": 287,
+      "se_nw": 2.4880623056037544e-08,
+      "t_nw": -1.550185789487982,
+      "term": "me_musd"
+    },
+    {
+      "coef": -0.0006506430364727352,
+      "months": 287,
+      "se_nw": 0.00026478911183758864,
+      "t_nw": -2.457212201655083,
+      "term": "turnover"
+    },
+    {
+      "coef": 130.90979835147405,
+      "months": 287,
+      "se_nw": 30.22585710988084,
+      "t_nw": 4.331053305637431,
+      "term": "illiq_proxy"
+    }
+  ],
+  "mode": "full",
+  "name": "econ",
+  "outputs": {
+    "decile_spreads": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/decile_spreads_full.csv",
+    "event_curve": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/event_curve_full.csv",
+    "factor_alpha": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/factor_alpha_full.csv",
+    "fama_macbeth": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/fama_macbeth_full.csv"
+  },
+  "rows": 1216365,
+  "status": "pass"
+}

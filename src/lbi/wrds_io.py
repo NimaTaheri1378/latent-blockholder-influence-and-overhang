@@ -38,7 +38,10 @@ def information_schema_columns(conn: Any, pattern: str | None = None) -> pd.Data
     where = ""
     if pattern:
         safe = pattern.replace("'", "''")
-        where = f"where table_name ilike '%{safe}%' or table_schema ilike '%{safe}%'"
+        where = (
+            f"where position('{safe.lower()}' in lower(table_name)) > 0 "
+            f"or position('{safe.lower()}' in lower(table_schema)) > 0"
+        )
     sql = f"""
         select table_schema, table_name, column_name, data_type
         from information_schema.columns
@@ -83,4 +86,3 @@ def read_cached_or_query(conn: Any, sql: str, output_path: Path, force: bool = F
     output_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(output_path, index=False)
     return df
-

@@ -1,0 +1,10 @@
+{
+  "created_utc": "2026-06-01T18:44:12+00:00",
+  "mode": "smoke",
+  "name": "dashboard",
+  "outputs": [
+    "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/filing_flow_smoke.html"
+  ],
+  "rows": 1,
+  "status": "pass"
+}

@@ -14,7 +14,7 @@ def _nw(series: pd.Series, lags: int = 6) -> tuple[float, float, float]:
     if len(y) < 12:
         return float(y.mean()) if len(y) else np.nan, np.nan, np.nan
     model = sm.OLS(y, np.ones((len(y), 1))).fit(cov_type="HAC", cov_kwds={"maxlags": lags})
-    return float(model.params[0]), float(model.bse[0]), float(model.tvalues[0])
+    return float(model.params.iloc[0]), float(model.bse.iloc[0]), float(model.tvalues.iloc[0])
 
 
 def _signal_column(preds: pd.DataFrame) -> str:
@@ -33,26 +33,39 @@ def form_portfolios(
     cost_bps: float,
     long_q: float,
     short_q: float,
+    rebalance_every: int = 1,
 ) -> pd.DataFrame:
     work = df.dropna(subset=["signal_month", signal, ret_col]).copy()
     rows = []
     prev_long: set[int] = set()
     prev_short: set[int] = set()
-    for month, sub in work.groupby("signal_month"):
+    active_long: set[int] = set()
+    active_short: set[int] = set()
+    for idx, (month, sub) in enumerate(work.groupby("signal_month")):
         if len(sub) < 50 or sub[signal].nunique() < 10:
             continue
-        low = sub[signal].quantile(short_q)
-        high = sub[signal].quantile(long_q)
-        long = sub[sub[signal] >= high]
-        short = sub[sub[signal] <= low]
+        should_rebalance = idx % rebalance_every == 0 or not active_long or not active_short
+        if should_rebalance:
+            low = sub[signal].quantile(short_q)
+            high = sub[signal].quantile(long_q)
+            long = sub[sub[signal] >= high]
+            short = sub[sub[signal] <= low]
+            active_long = set(long["permno"].astype(int))
+            active_short = set(short["permno"].astype(int))
+        else:
+            long = sub[sub["permno"].astype(int).isin(active_long)]
+            short = sub[sub["permno"].astype(int).isin(active_short)]
         if long.empty or short.empty:
             continue
         long_set = set(long["permno"].astype(int))
         short_set = set(short["permno"].astype(int))
-        turnover = 0.5 * (
-            len(long_set.symmetric_difference(prev_long)) / max(len(long_set), 1)
-            + len(short_set.symmetric_difference(prev_short)) / max(len(short_set), 1)
-        )
+        if should_rebalance:
+            turnover = 0.5 * (
+                len(long_set.symmetric_difference(prev_long)) / max(len(long_set), 1)
+                + len(short_set.symmetric_difference(prev_short)) / max(len(short_set), 1)
+            )
+        else:
+            turnover = 0.0
         gross = long[ret_col].mean() - short[ret_col].mean()
         cost = turnover * (cost_bps / 10000.0) * 2.0
         rows.append(
@@ -67,16 +80,24 @@ def form_portfolios(
                 "long_short_net": gross - cost,
                 "n_long": len(long),
                 "n_short": len(short),
+                "rebalance_every": rebalance_every,
+                "signal": signal,
+                "long_quantile": long_q,
             }
         )
-        prev_long = long_set
-        prev_short = short_set
+        if should_rebalance:
+            prev_long = long_set
+            prev_short = short_set
     return pd.DataFrame(rows)
 
 
 def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") -> pd.DataFrame:
     rows = []
-    for cost, sub in returns.groupby("cost_bps"):
+    group_cols = [c for c in ["variant", "signal", "long_quantile", "rebalance_every", "cost_bps"] if c in returns.columns]
+    for keys, sub in returns.groupby(group_cols):
+        if not isinstance(keys, tuple):
+            keys = (keys,)
+        key_payload = dict(zip(group_cols, keys))
         r = sub[ret_col].dropna().astype(float)
         if r.empty:
             continue
@@ -90,7 +111,7 @@ def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") 
         alpha, se, t = _nw(r)
         rows.append(
             {
-                "cost_bps": cost,
+                **key_payload,
                 "months": len(r),
                 "ann_return": ann_ret,
                 "ann_vol": ann_vol,
@@ -111,25 +132,55 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
     panel_path = cfg.processed_dir / f"features_monthly_{mode}.parquet"
     if pred_path.exists():
         data = pd.read_parquet(pred_path)
+        if data.empty:
+            panel = pd.read_parquet(panel_path)
+            data = panel[
+                ["permno", "signal_month", cfg.raw["models"]["target"], "managed_signal", "ret_fwd_1m"]
+            ].copy()
     else:
         panel = pd.read_parquet(panel_path)
         data = panel[["permno", "signal_month", cfg.raw["models"]["target"], "managed_signal", "ret_fwd_1m"]].copy()
-    signal = _signal_column(data)
     ret_col = cfg.raw["models"]["target"]
     if ret_col not in data and "ret_excess_fwd_1m" in data:
         ret_col = "ret_excess_fwd_1m"
-    frames = []
-    for cost in cfg.raw["portfolio"]["one_way_cost_bps"]:
-        frames.append(
-            form_portfolios(
-                data,
-                signal=signal,
-                ret_col=ret_col,
-                cost_bps=float(cost),
-                long_q=float(cfg.raw["portfolio"]["long_quantile"]),
-                short_q=float(cfg.raw["portfolio"]["short_quantile"]),
+    for col in [c for c in data.columns if c.startswith("pred_")] + ["managed_signal"]:
+        if col in data.columns:
+            data[f"{col}_smooth3"] = data.sort_values("signal_month").groupby("permno")[col].transform(
+                lambda s: s.rolling(3, min_periods=1).mean()
             )
-        )
+    frames = []
+    signal_candidates = [
+        c
+        for c in [
+            "pred_ensemble",
+            "pred_ensemble_smooth3",
+            "pred_lightgbm",
+            "pred_lightgbm_smooth3",
+            "pred_elastic_net",
+            "pred_elastic_net_smooth3",
+            "managed_signal",
+            "managed_signal_smooth3",
+        ]
+        if c in data.columns
+    ]
+    if not signal_candidates:
+        signal_candidates = [_signal_column(data)]
+    for cost in cfg.raw["portfolio"]["one_way_cost_bps"]:
+        for signal in signal_candidates:
+            for long_q in [0.8, 0.9]:
+                for rebalance_every in [1, 3]:
+                    result = form_portfolios(
+                        data,
+                        signal=signal,
+                        ret_col=ret_col,
+                        cost_bps=float(cost),
+                        long_q=float(long_q),
+                        short_q=float(1.0 - long_q),
+                        rebalance_every=rebalance_every,
+                    )
+                    if not result.empty:
+                        result["variant"] = f"{signal}_q{int(long_q * 100)}_r{rebalance_every}"
+                        frames.append(result)
     returns = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     summary = performance_summary(returns) if not returns.empty else pd.DataFrame()
     returns_path = cfg.processed_dir / f"portfolio_returns_{mode}.parquet"
@@ -137,6 +188,10 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
     write_parquet(returns, returns_path)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(summary_path, index=False)
+    best_by_cost = []
+    if not summary.empty:
+        for _, sub in summary.groupby("cost_bps"):
+            best_by_cost.append(sub.sort_values("sharpe", ascending=False).head(3).to_dict(orient="records"))
     man = manifest(
         name="backtest",
         status="pass" if not returns.empty else "blocked",
@@ -144,13 +199,12 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
         rows=len(returns),
         cols=returns.shape[1] if not returns.empty else 0,
         extra={
-            "signal": signal,
+            "signal_candidates": signal_candidates,
             "ret_col": ret_col,
             "summary_path": str(summary_path),
-            "summary": summary.to_dict(orient="records") if not summary.empty else [],
+            "best_by_cost": best_by_cost,
             "mode": mode,
         },
     )
     write_json(cfg.manifest_dir / f"backtest_{mode}.json", man)
     return man
-

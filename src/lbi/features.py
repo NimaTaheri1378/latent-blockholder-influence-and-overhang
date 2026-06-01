@@ -43,6 +43,7 @@ def _standardize_ids(filings: pd.DataFrame) -> pd.DataFrame:
     df["is_13g"] = df["form_type_norm"].str.contains("13G", na=False)
     df["is_amendment"] = df["form_type_norm"].str.contains("/A", na=False)
     df["issuer_cusip8"] = df.get("issuer_cusip", "").astype(str).str.upper().str.replace(r"\W", "", regex=True).str[:8]
+    df.loc[df["issuer_cusip8"].str.len() < 6, "issuer_cusip8"] = pd.NA
     df["holder_key"] = (
         df.get("holder_cik", "").astype(str).fillna("")
         + "|"
@@ -63,21 +64,102 @@ def _standardize_ids(filings: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def _link_filings_to_crsp(filings: pd.DataFrame, crsp: pd.DataFrame) -> pd.DataFrame:
+def _norm_cik(series: pd.Series) -> pd.Series:
+    return (
+        series.astype(str)
+        .str.extract(r"(\d+)", expand=False)
+        .dropna()
+        .astype(float)
+        .astype("Int64")
+        .astype(str)
+        .reindex(series.index)
+    )
+
+
+def _link_by_cik_ccm(filings: pd.DataFrame, comp: pd.DataFrame, ccm: pd.DataFrame) -> pd.DataFrame:
+    if comp.empty or ccm.empty or "cik" not in comp.columns:
+        out = filings.copy()
+        out["permno_cik"] = pd.NA
+        return out
+    work = filings.copy()
+    work["_row_id"] = np.arange(len(work))
+    work["issuer_cik_norm"] = _norm_cik(work.get("issuer_cik", pd.Series(index=work.index, dtype=object)))
+    comp_map = comp[["gvkey", "cik", "datadate"]].dropna(subset=["gvkey", "cik", "datadate"]).copy()
+    comp_map["issuer_cik_norm"] = _norm_cik(comp_map["cik"])
+    comp_map["datadate"] = pd.to_datetime(comp_map["datadate"], errors="coerce")
+    comp_map = comp_map.dropna(subset=["issuer_cik_norm", "datadate"]).sort_values(
+        ["datadate", "issuer_cik_norm"]
+    )
+    left = work.dropna(subset=["issuer_cik_norm", "signal_month"]).sort_values(
+        ["signal_month", "issuer_cik_norm"]
+    )
+    if left.empty or comp_map.empty:
+        out = filings.copy()
+        out["permno_cik"] = pd.NA
+        return out
+    asof = pd.merge_asof(
+        left,
+        comp_map,
+        left_on="signal_month",
+        right_on="datadate",
+        by="issuer_cik_norm",
+        direction="backward",
+        tolerance=pd.Timedelta(days=900),
+    )
+    links = ccm[["gvkey", "permno", "linkdt", "linkenddt"]].dropna(subset=["gvkey", "permno"]).copy()
+    links["linkdt"] = pd.to_datetime(links["linkdt"], errors="coerce")
+    links["linkenddt"] = pd.to_datetime(links["linkenddt"], errors="coerce").fillna(pd.Timestamp("2099-12-31"))
+    asof = asof.merge(links, on="gvkey", how="left", suffixes=("", "_ccm"))
+    permno_col = "permno_ccm" if "permno_ccm" in asof.columns else "permno"
+    active = asof[
+        (asof[permno_col].notna())
+        & (asof["linkdt"].le(asof["signal_month"]))
+        & (asof["linkenddt"].ge(asof["signal_month"]))
+    ].copy()
+    active["link_gap_days"] = (active["signal_month"] - active["datadate"]).dt.days.abs()
+    active = active.sort_values(["_row_id", "link_gap_days"]).drop_duplicates("_row_id")
+    out = filings.copy()
+    out["_row_id"] = np.arange(len(out))
+    out = out.merge(
+        active[["_row_id", permno_col]].rename(columns={permno_col: "permno_cik"}),
+        on="_row_id",
+        how="left",
+    )
+    return out.drop(columns=["_row_id"])
+
+
+def _link_filings_to_crsp(
+    filings: pd.DataFrame,
+    crsp: pd.DataFrame,
+    comp: pd.DataFrame | None = None,
+    ccm: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     crsp_names = crsp[["permno", "date", "ncusip", "ticker", "comnam"]].copy()
     crsp_names["date"] = pd.to_datetime(crsp_names["date"])
     crsp_names["signal_month"] = month_end(crsp_names["date"])
     crsp_names["ncusip8"] = crsp_names["ncusip"].astype(str).str.upper().str.replace(r"\W", "", regex=True).str[:8]
-    crsp_names = crsp_names.dropna(subset=["permno", "signal_month"]).drop_duplicates(
+    crsp_names.loc[crsp_names["ncusip8"].str.len() < 6, "ncusip8"] = pd.NA
+    crsp_names = crsp_names.dropna(subset=["permno", "signal_month", "ncusip8"]).drop_duplicates(
         ["ncusip8", "signal_month", "permno"]
     )
-    linked = filings.merge(
+    valid = filings[filings["issuer_cusip8"].notna()].copy()
+    invalid = filings[filings["issuer_cusip8"].isna()].copy()
+    linked_valid = valid.merge(
         crsp_names[["ncusip8", "signal_month", "permno"]],
         left_on=["issuer_cusip8", "signal_month"],
         right_on=["ncusip8", "signal_month"],
         how="left",
     )
+    invalid["ncusip8"] = pd.NA
+    invalid["permno"] = pd.NA
+    linked = pd.concat([linked_valid, invalid], ignore_index=True, sort=False)
     linked["link_quality"] = np.where(linked["permno"].notna(), "cusip8_month", "unmatched")
+    if comp is not None and ccm is not None:
+        cik_linked = _link_by_cik_ccm(linked, comp, ccm)
+        needs = cik_linked["permno"].isna() & cik_linked["permno_cik"].notna()
+        cik_linked.loc[needs, "permno"] = cik_linked.loc[needs, "permno_cik"]
+        cik_linked.loc[needs, "link_quality"] = "cik_ccm"
+        linked = cik_linked.drop(columns=["permno_cik"], errors="ignore")
     return linked
 
 
@@ -108,12 +190,19 @@ def _trajectory_features(filings: pd.DataFrame) -> pd.DataFrame:
 
 
 def _filer_success(filings: pd.DataFrame, crsp: pd.DataFrame) -> pd.DataFrame:
+    valid_filings = filings[filings["permno"].notna()].copy()
+    if valid_filings.empty:
+        out = filings.copy()
+        out["filer_success_score"] = 0.0
+        return out
     returns = crsp[["permno", "date", "ret"]].copy()
     returns["date"] = pd.to_datetime(returns["date"])
     returns["signal_month"] = month_end(returns["date"])
     returns["ret"] = pd.to_numeric(returns["ret"], errors="coerce")
-    event_rets = filings[["permno", "holder_key", "signal_month"]].merge(
-        returns[["permno", "signal_month", "ret"]],
+    event_keys = valid_filings[["permno", "holder_key", "signal_month"]].drop_duplicates()
+    month_rets = returns.groupby(["permno", "signal_month"], as_index=False)["ret"].mean()
+    event_rets = event_keys.merge(
+        month_rets[["permno", "signal_month", "ret"]],
         on=["permno", "signal_month"],
         how="left",
     )
@@ -121,11 +210,12 @@ def _filer_success(filings: pd.DataFrame, crsp: pd.DataFrame) -> pd.DataFrame:
     event_rets["filer_success_score"] = (
         event_rets.groupby("holder_key")["ret"].transform(lambda s: s.shift(1).rolling(12, min_periods=3).mean())
     )
+    event_rets = event_rets.drop_duplicates(["permno", "holder_key", "signal_month"])
     return filings.merge(
         event_rets[["permno", "holder_key", "signal_month", "filer_success_score"]],
         on=["permno", "holder_key", "signal_month"],
         how="left",
-    )
+    ).assign(filer_success_score=lambda x: x["filer_success_score"].fillna(0.0))
 
 
 def _rank_monthly(s: pd.Series) -> pd.Series:
@@ -269,9 +359,13 @@ def build_features(cfg: ProjectConfig, mode: str = "smoke", force: bool = False)
         return man
     filings = _standardize_ids(_load_best_filings(cfg, mode))
     crsp = pd.read_parquet(cfg.raw_dir / f"crsp_monthly_{mode}.parquet")
+    comp_path = cfg.raw_dir / f"comp_funda_{mode}.parquet"
+    ccm_path = cfg.raw_dir / f"ccm_link_{mode}.parquet"
+    comp = pd.read_parquet(comp_path) if comp_path.exists() else None
+    ccm = pd.read_parquet(ccm_path) if ccm_path.exists() else None
     ff_path = cfg.raw_dir / f"ff_monthly_{mode}.parquet"
     ff = pd.read_parquet(ff_path) if ff_path.exists() else None
-    linked = _link_filings_to_crsp(filings, crsp)
+    linked = _link_filings_to_crsp(filings, crsp, comp, ccm)
     linked = _trajectory_features(linked)
     linked = _filer_success(linked, crsp)
     panel = _build_monthly_features(linked, crsp, ff)

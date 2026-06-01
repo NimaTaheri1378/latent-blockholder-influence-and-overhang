@@ -4,6 +4,7 @@ import logging
 
 from .config import ProjectConfig
 from .dashboard import make_dashboard
+from .diagnostics import run_diagnostics
 from .econ import run_econ
 from .external import enrich_edgar, fetch_fred
 from .extract import extract_wrds_core
@@ -27,6 +28,7 @@ def run_pipeline(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
         ("run-econ", lambda: run_econ(cfg, mode=mode)),
         ("run-ml", lambda: run_ml(cfg, mode=mode, force=force)),
         ("backtest", lambda: run_backtest(cfg, mode=mode, force=force)),
+        ("run-diagnostics", lambda: run_diagnostics(cfg, mode=mode)),
         ("make-figures", lambda: make_figures(cfg, mode=mode)),
         ("make-dashboard", lambda: make_dashboard(cfg, mode=mode)),
     ]
@@ -39,4 +41,3 @@ def run_pipeline(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
             results.append(result)
         LOGGER.info("Finished stage: %s", name)
     return results
-

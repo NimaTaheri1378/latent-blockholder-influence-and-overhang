@@ -6,7 +6,46 @@ import pandas as pd
 import plotly.express as px
 
 from .config import ProjectConfig, ensure_tree
-from .utils import manifest, write_json
+from .utils import manifest, write_json, write_text
+
+
+def _read_csv(path: Path) -> pd.DataFrame:
+    try:
+        return pd.read_csv(path)
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        return pd.DataFrame()
+
+
+def _write_index(out_dir: Path, mode: str, outputs: list[str]) -> str:
+    links = []
+    for path in outputs:
+        p = Path(path)
+        links.append(f'<li><a href="{p.name}">{p.stem.replace("_", " ").title()}</a></li>')
+    body = "\n".join(links)
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Latent Blockholder Influence and Overhang Dashboard</title>
+  <style>
+    body {{ font-family: Arial, sans-serif; margin: 40px; color: #222; }}
+    h1 {{ font-size: 28px; margin-bottom: 8px; }}
+    p {{ max-width: 760px; line-height: 1.45; }}
+    li {{ margin: 10px 0; font-size: 17px; }}
+  </style>
+</head>
+<body>
+  <h1>Latent Blockholder Influence and Overhang</h1>
+  <p>Interactive companion views for the {mode} run. Raw WRDS data are not embedded here; these pages use generated private-run tables and model outputs.</p>
+  <ul>
+    {body}
+  </ul>
+</body>
+</html>
+"""
+    path = out_dir / f"index_{mode}.html"
+    write_text(path, html)
+    return str(path)
 
 
 def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
@@ -18,6 +57,14 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
     if port_path.exists():
         port = pd.read_parquet(port_path)
         if not port.empty:
+            summary_path = cfg.table_dir / f"portfolio_summary_{mode}.csv"
+            chosen_variant = None
+            if summary_path.exists() and "variant" in port.columns:
+                summary = pd.read_csv(summary_path)
+                candidates = summary[summary["cost_bps"].eq(25.0)]
+                if not candidates.empty:
+                    chosen_variant = candidates.sort_values("sharpe", ascending=False)["variant"].iloc[0]
+                    port = port[port["variant"].eq(chosen_variant)].copy()
             port = port.sort_values("signal_month")
             port["cum_net"] = port.groupby("cost_bps")["long_short_net"].transform(lambda s: (1 + s.fillna(0)).cumprod() - 1)
             fig = px.line(
@@ -25,12 +72,49 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
                 x="signal_month",
                 y="cum_net",
                 color="cost_bps",
-                title="Managed Signal Cumulative Net Returns",
+                title="Selected ML Blockholder Strategy: Cumulative Net Return",
                 labels={"cum_net": "Cumulative return", "signal_month": "Month", "cost_bps": "Cost bps"},
+                hover_data=["variant"] if "variant" in port.columns else None,
             )
+            if chosen_variant:
+                fig.add_annotation(
+                    xref="paper",
+                    yref="paper",
+                    x=0.01,
+                    y=0.98,
+                    text=chosen_variant,
+                    showarrow=False,
+                    align="left",
+                )
             path = out_dir / f"portfolio_{mode}.html"
             fig.write_html(path)
             outputs.append(str(path))
+    summary = _read_csv(cfg.table_dir / f"portfolio_summary_{mode}.csv")
+    if not summary.empty and {"cost_bps", "sharpe", "variant"}.issubset(summary.columns):
+        top_variants = summary.sort_values("sharpe", ascending=False).groupby("cost_bps").head(1)["variant"].drop_duplicates()
+        frontier = summary[summary["variant"].isin(top_variants)].copy()
+        frontier["display_variant"] = (
+            frontier["variant"]
+            .str.replace("pred_", "", regex=False)
+            .str.replace("elastic_net", "enet", regex=False)
+            .str.replace("lightgbm", "lgbm", regex=False)
+            .str.replace("ensemble", "ens", regex=False)
+            .str.replace("_smooth3", " s3", regex=False)
+            .str.replace("_", " ", regex=False)
+        )
+        fig = px.line(
+            frontier.sort_values(["variant", "cost_bps"]),
+            x="cost_bps",
+            y="sharpe",
+            color="display_variant",
+            markers=True,
+            title="Transaction-Cost Sharpe Frontier",
+            labels={"cost_bps": "One-way cost (bps)", "sharpe": "Annualized Sharpe"},
+            hover_data=["ann_return", "ann_vol", "nw_t", "avg_turnover"],
+        )
+        path = out_dir / f"cost_frontier_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
     events_path = cfg.processed_dir / f"events_linked_{mode}.parquet"
     if events_path.exists():
         events = pd.read_parquet(events_path)
@@ -47,6 +131,61 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             path = out_dir / f"filing_flow_{mode}.html"
             fig.write_html(path)
             outputs.append(str(path))
+    ml = _read_csv(cfg.table_dir / f"ml_metrics_{mode}.csv")
+    if not ml.empty and {"model", "mean_spearman_ic"}.issubset(ml.columns):
+        fig = px.bar(
+            ml.sort_values("mean_spearman_ic", ascending=False),
+            x="model",
+            y="mean_spearman_ic",
+            title="Out-of-Sample Monthly Rank IC by Model",
+            labels={"model": "Model", "mean_spearman_ic": "Mean Spearman IC"},
+            hover_data=["mean_pearson_ic", "oos_r2", "months", "n"],
+        )
+        path = out_dir / f"ml_rank_ic_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    fm = _read_csv(cfg.table_dir / f"fama_macbeth_{mode}.csv")
+    if not fm.empty and {"term", "coef"}.issubset(fm.columns):
+        fig = px.bar(
+            fm[fm["term"].ne("const")].sort_values("coef"),
+            x="coef",
+            y="term",
+            orientation="h",
+            title="Fama-MacBeth Slopes",
+            labels={"coef": "Average monthly slope", "term": "Regressor"},
+            hover_data=["t_nw", "months"] if "t_nw" in fm.columns else None,
+        )
+        path = out_dir / f"fama_macbeth_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    family = _read_csv(cfg.table_dir / f"family_ablation_{mode}.csv")
+    if not family.empty and {"family", "mean_spearman_ic"}.issubset(family.columns):
+        fig = px.bar(
+            family.sort_values("mean_spearman_ic", ascending=False),
+            x="family",
+            y="mean_spearman_ic",
+            title="Feature-Family Rank IC",
+            labels={"family": "Feature family", "mean_spearman_ic": "Mean Spearman IC"},
+            hover_data=["t_nw", "months", "features"],
+        )
+        path = out_dir / f"family_ablation_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    hazard = _read_csv(cfg.table_dir / f"hazard_metrics_{mode}.csv")
+    if not hazard.empty and {"target", "auc"}.issubset(hazard.columns):
+        fig = px.bar(
+            hazard[hazard["status"].eq("pass")],
+            x="target",
+            y="auc",
+            title="Forward Filing-State Hazard Models",
+            labels={"target": "Forward state", "auc": "AUC"},
+            hover_data=["average_precision", "brier", "test_base_rate", "test_n"],
+        )
+        path = out_dir / f"hazard_models_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    if outputs:
+        outputs.append(_write_index(out_dir, mode, outputs))
     man = manifest(
         name="dashboard",
         status="pass" if outputs else "blocked",
@@ -55,4 +194,3 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
     )
     write_json(cfg.manifest_dir / f"dashboard_{mode}.json", man)
     return man
-

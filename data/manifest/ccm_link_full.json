@@ -1,0 +1,26 @@
+{
+  "cols": 6,
+  "columns": [
+    "gvkey",
+    "permno",
+    "linkdt",
+    "linkenddt",
+    "linktype",
+    "linkprim"
+  ],
+  "created_utc": "2026-06-01T18:51:33+00:00",
+  "duplicate_keys": 0,
+  "key_cols": [
+    "gvkey",
+    "permno",
+    "linkdt"
+  ],
+  "linkdt_max": "2025-12-31",
+  "linkdt_min": "1962-01-02",
+  "mode": "full",
+  "name": "ccm_link",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/raw/ccm_link_full.parquet",
+  "rows": 25183,
+  "sql_hash": "a2f983fe674c7c0138aecda23bac52976498498ebf2d617eddc2aaafe089cefd",
+  "status": "pass"
+}

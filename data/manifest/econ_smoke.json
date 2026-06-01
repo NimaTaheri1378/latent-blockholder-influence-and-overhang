@@ -1,0 +1,16 @@
+{
+  "cols": 58,
+  "created_utc": "2026-06-01T18:36:15+00:00",
+  "decile_summary": {},
+  "fm_terms": [],
+  "mode": "smoke",
+  "name": "econ",
+  "outputs": {
+    "decile_spreads": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/decile_spreads_smoke.csv",
+    "event_curve": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/event_curve_smoke.csv",
+    "factor_alpha": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/factor_alpha_smoke.csv",
+    "fama_macbeth": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/fama_macbeth_smoke.csv"
+  },
+  "rows": 1000,
+  "status": "pass"
+}

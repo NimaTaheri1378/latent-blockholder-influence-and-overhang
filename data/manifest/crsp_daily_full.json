@@ -1,0 +1,8 @@
+{
+  "created_utc": "2026-06-01T18:51:12+00:00",
+  "mode": "full",
+  "name": "crsp_daily",
+  "next_step": "Pull matched event-window daily returns after full event linkage.",
+  "reason": "Full CRSP daily universe is intentionally not pulled in core extraction.",
+  "status": "deferred"
+}

@@ -55,13 +55,26 @@ def run_schema_audit(cfg: ProjectConfig) -> dict[str, Any]:
         block_pairs = sorted(set(zip(columns["table_schema"], columns["table_name"])))
         preferred = None
         hint = cfg.raw["wrds"].get("block_table_hint", "block_all").lower()
+        preferred_pairs = [
+            ("block_all", "block"),
+            ("block_all", "block2"),
+            ("block_all", "blockw"),
+            ("block", "block"),
+            ("block", "block2"),
+            ("block", "blockw"),
+        ]
+        pair_set = set(block_pairs)
+        for pair in preferred_pairs:
+            if pair in pair_set:
+                preferred = pair
+                break
         for schema, table in block_pairs:
-            if table.lower() == hint:
+            if preferred is None and (table.lower() == hint or schema.lower() == hint):
                 preferred = (schema, table)
                 break
         if preferred is None:
             for schema, table in block_pairs:
-                if "block" in table.lower():
+                if "block" in table.lower() and not schema.lower().startswith("audit"):
                     preferred = (schema, table)
                     break
         schema_payload: dict[str, Any] = {
@@ -130,4 +143,3 @@ def run_schema_audit(cfg: ProjectConfig) -> dict[str, Any]:
             conn.close()
         except Exception:
             pass
-

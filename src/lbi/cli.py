@@ -7,6 +7,7 @@ import sys
 
 from .config import ensure_tree, load_config
 from .dashboard import make_dashboard
+from .diagnostics import run_diagnostics
 from .econ import run_econ
 from .external import enrich_edgar, fetch_fred
 from .extract import extract_wrds_core
@@ -55,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
             _print(run_ml(cfg, mode=args.mode, force=args.force))
         elif args.stage == "backtest":
             _print(run_backtest(cfg, mode=args.mode, force=args.force))
+        elif args.stage == "run-diagnostics":
+            _print(run_diagnostics(cfg, mode=args.mode))
         elif args.stage == "make-figures":
             _print(make_figures(cfg, mode=args.mode))
         elif args.stage == "make-dashboard":
@@ -78,4 +81,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -8,6 +8,7 @@ import pandas as pd
 import yaml
 
 from .config import ProjectConfig, ensure_tree
+from .external import fetch_edgar_index
 from .utils import manifest, stable_hash, summarize_frame, write_json, write_parquet
 from .wrds_io import information_schema_columns, raw_sql, wrds_connection
 
@@ -34,66 +35,52 @@ def _alias_expr(alias: dict[str, str | None], name: str, fallback_sql: str = "nu
 
 
 def extract_blockholders(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -> dict[str, Any]:
+    return fetch_edgar_index(cfg, mode=mode, force=force)
+
+
+def extract_blockholder_ownership(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -> dict[str, Any]:
     ensure_tree(cfg)
     schema = _schema_map(cfg)
     table = schema["tables"]["block_all"]
     if not table.get("schema") or not table.get("table"):
         man = manifest(
-            name="blockholders",
+            name="blockholder_ownership",
             status="blocked",
             extra={"reason": "No block_all table discovered in schema audit."},
         )
-        write_json(cfg.manifest_dir / f"blockholders_{mode}.json", man)
+        write_json(cfg.manifest_dir / f"blockholder_ownership_{mode}.json", man)
         return man
-    start, end = _date_range(cfg, mode)
-    out = cfg.raw_dir / f"blockholders_{mode}.parquet"
+    out = cfg.raw_dir / f"blockholder_ownership_{mode}.parquet"
     if out.exists() and not force:
         df = pd.read_parquet(out)
         man = manifest(
-            name="blockholders",
+            name="blockholder_ownership",
             status="pass_cached",
             output_path=out,
             rows=len(df),
             cols=df.shape[1],
-            extra=summarize_frame(df, ["filed_date"], ["accession_no"]),
+            extra=summarize_frame(df, ["mtgdate"], ["firm_id", "id", "mtgdate"]),
         )
-        write_json(cfg.manifest_dir / f"blockholders_{mode}.json", man)
+        write_json(cfg.manifest_dir / f"blockholder_ownership_{mode}.json", man)
         return man
 
     alias = table["aliases"]
-    date_col = alias.get("filed_date") or alias.get("accepted_datetime")
-    if date_col is None:
-        raise RuntimeError("block_all needs a filing or accepted date alias.")
+    cols = table.get("columns", [])
+    selected = [c for c in [
+        "compname", "ticker", "mtgdate", "firm_id", "id", "sh_name", "shpct",
+        "shrsrc", "partial", "full", "prefflag", "sumblks", "numblks", "sumout",
+        "sumaflin", "sumesop", "sumdir", "sumoff", "bh_ind", "bh_flag", "aflin",
+        "esopblk", "dir", "officer", "out"
+    ] if c in cols]
+    if not selected:
+        selected = cols[:25]
+    selected_sql = [f'"{c}" as "{c}"' for c in selected]
+    order_col = f'"{selected[0]}"'
     limit = f"limit {cfg.raw['wrds']['max_probe_rows']}" if mode == "smoke" else ""
-    selects = [
-        _alias_expr(alias, "accession_no"),
-        _alias_expr(alias, "form_type"),
-        _alias_expr(alias, "filed_date"),
-        _alias_expr(alias, "accepted_datetime"),
-        _alias_expr(alias, "issuer_cik"),
-        _alias_expr(alias, "issuer_name"),
-        _alias_expr(alias, "issuer_ticker"),
-        _alias_expr(alias, "issuer_cusip"),
-        _alias_expr(alias, "holder_name"),
-        _alias_expr(alias, "holder_cik"),
-        _alias_expr(alias, "shares_beneficially_owned"),
-        _alias_expr(alias, "pct_of_class"),
-        _alias_expr(alias, "sole_vote"),
-        _alias_expr(alias, "shared_vote"),
-        _alias_expr(alias, "sole_dispositive"),
-        _alias_expr(alias, "shared_dispositive"),
-        _alias_expr(alias, "item4_text"),
-    ]
     sql = f"""
-        select {", ".join(selects)}
+        select {", ".join(selected_sql)}
         from {table["schema"]}.{table["table"]}
-        where {date_col} between '{start}' and '{end}'
-          and (
-            lower(coalesce({_alias_sql(alias, "form_type")}, '')) like '%13d%'
-            or lower(coalesce({_alias_sql(alias, "form_type")}, '')) like '%13g%'
-            or {_alias_sql(alias, "form_type")} is null
-          )
-        order by {date_col}
+        order by {order_col}
         {limit}
     """
     conn = wrds_connection()
@@ -106,18 +93,18 @@ def extract_blockholders(cfg: ProjectConfig, mode: str = "smoke", force: bool = 
             pass
     write_parquet(df, out)
     man = manifest(
-        name="blockholders",
+        name="blockholder_ownership",
         status="pass",
         output_path=out,
         rows=len(df),
         cols=df.shape[1],
         extra={
-            **summarize_frame(df, ["filed_date"], ["accession_no"]),
+            **summarize_frame(df, ["mtgdate"], ["firm_id", "id", "mtgdate"]),
             "sql_hash": stable_hash(sql),
             "mode": mode,
         },
     )
-    write_json(cfg.manifest_dir / f"blockholders_{mode}.json", man)
+    write_json(cfg.manifest_dir / f"blockholder_ownership_{mode}.json", man)
     return man
 
 
@@ -177,7 +164,7 @@ def _ccm_sql(start: str, end: str, limit: str) -> str:
 def _comp_funda_sql(start: str, end: str, limit: str) -> str:
     return f"""
         select
-            gvkey, datadate, fyear, fyr, indfmt, consol, popsrc, datafmt, curcd,
+            gvkey, cik, datadate, fyear, fyr, indfmt, consol, popsrc, datafmt, curcd,
             at, sale, ceq, seq, txditc, pstkrv, pstkl, pstk, ib, ni, oancf,
             capx, ppent, dltt, dlc, che, xrd, act, lct, invt, rect, ap,
             csho, prcc_f
@@ -243,14 +230,30 @@ def extract_wrds_core(cfg: ProjectConfig, mode: str = "smoke", force: bool = Fal
     ensure_tree(cfg)
     start, end = _date_range(cfg, mode)
     limit = f"limit {cfg.raw['wrds']['max_probe_rows']}" if mode == "smoke" else ""
-    manifests = [extract_blockholders(cfg, mode=mode, force=force)]
+    manifests = [
+        extract_blockholders(cfg, mode=mode, force=force),
+        extract_blockholder_ownership(cfg, mode=mode, force=force),
+    ]
     specs = [
         ("crsp_monthly", _crsp_monthly_sql(start, end, limit), ["date"], ["permno", "date"]),
-        ("crsp_daily", _crsp_daily_sql(start, end, limit), ["date"], ["permno", "date"]),
         ("ccm_link", _ccm_sql(start, end, limit), ["linkdt"], ["gvkey", "permno", "linkdt"]),
         ("comp_funda", _comp_funda_sql(start, end, limit), ["datadate"], ["gvkey", "datadate"]),
         ("ff_monthly", _ff_sql(start, end, limit), ["date"], ["date"]),
     ]
+    if mode == "smoke":
+        specs.insert(1, ("crsp_daily", _crsp_daily_sql(start, end, limit), ["date"], ["permno", "date"]))
+    else:
+        man = manifest(
+            name="crsp_daily",
+            status="deferred",
+            extra={
+                "reason": "Full CRSP daily universe is intentionally not pulled in core extraction.",
+                "next_step": "Pull matched event-window daily returns after full event linkage.",
+                "mode": mode,
+            },
+        )
+        write_json(cfg.manifest_dir / f"crsp_daily_{mode}.json", man)
+        manifests.append(man)
     for name, sql, date_cols, key_cols in specs:
         try:
             manifests.append(

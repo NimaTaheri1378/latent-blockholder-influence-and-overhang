@@ -138,8 +138,13 @@ def run_econ(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
         raise FileNotFoundError("Missing features; run build-features first.")
     panel = pd.read_parquet(panel_path)
     target = cfg.raw["models"]["target"]
-    controls = ["bii", "boi", "managed_signal", "me_musd", "turnover", "illiq_proxy"]
-    controls.extend([c for c in ["analyst_count", "forecast_dispersion"] if c in panel.columns])
+    raw_controls = ["bii", "boi", "managed_signal", "me_musd", "turnover", "illiq_proxy"]
+    raw_controls.extend([c for c in ["analyst_count", "forecast_dispersion"] if c in panel.columns])
+    controls = [
+        c
+        for c in raw_controls
+        if c in panel.columns and panel[c].notna().sum() > 0 and panel[c].nunique(dropna=True) > 1
+    ]
     fm = fama_macbeth(panel, target, controls, min_obs=20 if mode == "smoke" else 100)
     spreads = decile_spreads(panel, "managed_signal", target)
     ff_path = cfg.raw_dir / f"ff_monthly_{mode}.parquet"

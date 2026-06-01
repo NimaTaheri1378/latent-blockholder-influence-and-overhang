@@ -1,0 +1,139 @@
+{
+  "cols": 58,
+  "created_utc": "2026-06-01T20:49:55+00:00",
+  "family_ablation": [
+    {
+      "family": "holder_quality",
+      "features": "filer_success_score",
+      "mean_spearman_ic": 0.0032436819557523184,
+      "months": 287,
+      "se_nw": 0.0011449210683067447,
+      "t_nw": 2.8331053079051896
+    },
+    {
+      "family": "combined",
+      "features": "bii,boi,managed_signal",
+      "mean_spearman_ic": 0.0014310119193574273,
+      "months": 287,
+      "se_nw": 0.001077700252022359,
+      "t_nw": 1.3278385308642744
+    },
+    {
+      "family": "market_frictions",
+      "features": "me_musd,turnover,illiq_proxy",
+      "mean_spearman_ic": -0.0020248022834209603,
+      "months": 287,
+      "se_nw": 0.006830015227055948,
+      "t_nw": -0.2964564815902678
+    },
+    {
+      "family": "influence",
+      "features": "first_13d_flag,g_to_d_switch_flag",
+      "mean_spearman_ic": -0.005240339124482606,
+      "months": 102,
+      "se_nw": 0.0023775574539618176,
+      "t_nw": -2.20408516974024
+    },
+    {
+      "family": "overhang",
+      "features": "boi",
+      "mean_spearman_ic": -0.007314706672513972,
+      "months": 287,
+      "se_nw": 0.0015700690596458268,
+      "t_nw": -4.658843907263551
+    }
+  ],
+  "hazard_metrics": [
+    {
+      "auc": 0.590039926625662,
+      "average_precision": 0.05153430729742069,
+      "brier": 0.24264497980337085,
+      "mean_predicted_probability": 0.4871491584344807,
+      "status": "pass",
+      "target": "activation_fwd_1m",
+      "test_base_rate": 0.027782158163461978,
+      "test_n": 285363,
+      "train_n": 931002
+    },
+    {
+      "auc": 0.639317837762805,
+      "average_precision": 0.05539046723745972,
+      "brier": 0.23406844010586966,
+      "mean_predicted_probability": 0.4771208350916046,
+      "status": "pass",
+      "target": "overhang_pressure_fwd_1m",
+      "test_base_rate": 0.026341887350497438,
+      "test_n": 285363,
+      "train_n": 931002
+    }
+  ],
+  "mode": "full",
+  "name": "diagnostics",
+  "outputs": {
+    "family_ablation": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/family_ablation_full.csv",
+    "feature_ic": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/feature_ic_full.csv",
+    "hazard_coefficients": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/hazard_coefficients_full.csv",
+    "hazard_metrics": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/hazard_metrics_full.csv",
+    "strategy_subperiods": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/strategy_subperiods_full.csv"
+  },
+  "rows": 1216365,
+  "status": "pass",
+  "top_feature_ic": [
+    {
+      "feature": "me_musd",
+      "mean_spearman_ic": 0.06620033582903076,
+      "months": 287,
+      "se_nw": 0.006950185419311959,
+      "t_nw": 9.524974059697005
+    },
+    {
+      "feature": "managed_signal",
+      "mean_spearman_ic": 0.003898486837591638,
+      "months": 287,
+      "se_nw": 0.0011664062545934711,
+      "t_nw": 3.3423061838350496
+    },
+    {
+      "feature": "filer_success_score",
+      "mean_spearman_ic": 0.0032436819557523184,
+      "months": 287,
+      "se_nw": 0.0011449210683067447,
+      "t_nw": 2.8331053079051896
+    },
+    {
+      "feature": "bii",
+      "mean_spearman_ic": 0.0014929031199939092,
+      "months": 287,
+      "se_nw": 0.0010782874198358443,
+      "t_nw": 1.3845131571888178
+    },
+    {
+      "feature": "filings_count",
+      "mean_spearman_ic": -0.00059536939240471,
+      "months": 287,
+      "se_nw": 0.0020991959523934977,
+      "t_nw": -0.28361782601851504
+    },
+    {
+      "feature": "boi",
+      "mean_spearman_ic": -0.007314706672513972,
+      "months": 287,
+      "se_nw": 0.0015700690596458268,
+      "t_nw": -4.658843907263551
+    },
+    {
+      "feature": "turnover",
+      "mean_spearman_ic": -0.012457025760171313,
+      "months": 287,
+      "se_nw": 0.0074164434566689735,
+      "t_nw": -1.6796495291782714
+    },
+    {
+      "feature": "illiq_proxy",
+      "mean_spearman_ic": -0.05558682688652989,
+      "months": 287,
+      "se_nw": 0.00549925383229841,
+      "t_nw": -10.108067127226496
+    }
+  ]
+}

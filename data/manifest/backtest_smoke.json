@@ -1,0 +1,13 @@
+{
+  "cols": 0,
+  "created_utc": "2026-06-01T18:42:41+00:00",
+  "mode": "smoke",
+  "name": "backtest",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/processed/portfolio_returns_smoke.parquet",
+  "ret_col": "ret_excess_fwd_1m",
+  "rows": 0,
+  "signal": "managed_signal",
+  "status": "blocked",
+  "summary": [],
+  "summary_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/portfolio_summary_smoke.csv"
+}

@@ -1,0 +1,33 @@
+{
+  "cols": 14,
+  "columns": [
+    "permno",
+    "permco",
+    "date",
+    "ret",
+    "retx",
+    "prc",
+    "shrout",
+    "vol",
+    "shrcd",
+    "exchcd",
+    "siccd",
+    "ticker",
+    "ncusip",
+    "comnam"
+  ],
+  "created_utc": "2026-06-01T18:32:47+00:00",
+  "date_max": "2021-03-31",
+  "date_min": "2021-01-04",
+  "duplicate_keys": 0,
+  "key_cols": [
+    "permno",
+    "date"
+  ],
+  "mode": "smoke",
+  "name": "crsp_daily",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/raw/crsp_daily_smoke.parquet",
+  "rows": 1000,
+  "sql_hash": "0026bb8c6ae6c2e7187f20d878f0c2edeb462e946b5398f8c2654a933c667559",
+  "status": "pass"
+}
