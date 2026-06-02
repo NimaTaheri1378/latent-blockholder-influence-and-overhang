@@ -131,6 +131,30 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             path = out_dir / f"filing_flow_{mode}.html"
             fig.write_html(path)
             outputs.append(str(path))
+    event_curve = _read_csv(cfg.table_dir / f"event_curve_{mode}.csv")
+    if not event_curve.empty and {"rel_day", "car"}.issubset(event_curve.columns):
+        label_map = {
+            "all_tracked": "All tracked 13D events",
+            "first_13d": "First 13D",
+            "g_to_d_switch": "13G-to-13D switch",
+            "tracked_event": "Tracked event",
+        }
+        if "event_type" in event_curve.columns:
+            event_curve["event_label"] = event_curve["event_type"].astype(str).map(label_map).fillna(event_curve["event_type"])
+        else:
+            event_curve["event_label"] = "Tracked event"
+        fig = px.line(
+            event_curve.sort_values(["event_label", "rel_day"]),
+            x="rel_day",
+            y="car",
+            color="event_label",
+            title="Event-Time Cumulative Abnormal Returns Around 13D Filings",
+            labels={"rel_day": "Trading days relative to accepted filing", "car": "Average CAR", "event_label": ""},
+            hover_data=["ar", "n"] if {"ar", "n"}.issubset(event_curve.columns) else None,
+        )
+        path = out_dir / f"event_curve_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
     ml = _read_csv(cfg.table_dir / f"ml_metrics_{mode}.csv")
     if not ml.empty and {"model", "mean_spearman_ic"}.issubset(ml.columns):
         fig = px.bar(
@@ -156,6 +180,46 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             hover_data=["t_nw", "months"] if "t_nw" in fm.columns else None,
         )
         path = out_dir / f"fama_macbeth_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    lps = _read_csv(cfg.table_dir / f"local_projections_{mode}.csv")
+    if not lps.empty and {"signal", "horizon_months", "coef"}.issubset(lps.columns):
+        label_map = {
+            "first_13d_flag": "First 13D",
+            "g_to_d_switch_flag": "13G-to-13D switch",
+            "managed_signal": "Managed BII-BOI",
+        }
+        lps = lps[lps["signal"].isin(label_map)].copy()
+        if "months" in lps.columns:
+            lps = lps[lps["months"].ge(24)].copy()
+        if not lps.empty:
+            lps["label"] = lps["signal"].map(label_map)
+            fig = px.line(
+                lps.sort_values(["label", "horizon_months"]),
+                x="horizon_months",
+                y="coef",
+                color="label",
+                markers=True,
+                title="Monthly Local Projections of Future Returns",
+                labels={"horizon_months": "Horizon in months", "coef": "Cross-sectional slope", "label": ""},
+                hover_data=["t_nw", "months", "avg_nobs"] if {"t_nw", "months", "avg_nobs"}.issubset(lps.columns) else None,
+            )
+            path = out_dir / f"local_projections_{mode}.html"
+            fig.write_html(path)
+            outputs.append(str(path))
+    double_sorts = _read_csv(cfg.table_dir / f"double_sorts_{mode}.csv")
+    if not double_sorts.empty and {"conditioner", "state", "mean_long_short"}.issubset(double_sorts.columns):
+        fig = px.bar(
+            double_sorts.sort_values(["conditioner", "state"]),
+            x="conditioner",
+            y="mean_long_short",
+            color="state",
+            barmode="group",
+            title="Managed-Signal Long-Short Spreads by Conditioning State",
+            labels={"conditioner": "Conditioning variable", "mean_long_short": "Mean monthly spread", "state": "State"},
+            hover_data=["t_nw", "months", "avg_n"] if {"t_nw", "months", "avg_n"}.issubset(double_sorts.columns) else None,
+        )
+        path = out_dir / f"double_sorts_{mode}.html"
         fig.write_html(path)
         outputs.append(str(path))
     family = _read_csv(cfg.table_dir / f"family_ablation_{mode}.csv")

@@ -1,6 +1,6 @@
 {
   "attempted_edgar_fetches": 25,
-  "cols": 27,
+  "cols": 32,
   "columns": [
     "accession_no",
     "form_type",
@@ -20,17 +20,22 @@
     "shared_dispositive",
     "item4_text",
     "edgar_index_filename",
+    "edgar_index_cik",
     "edgar_url",
     "edgar_status",
     "item4_text_edgar",
     "activism_text_score_edgar",
     "accepted_datetime_parsed",
+    "subject_cik_parsed",
+    "subject_name_parsed",
+    "filed_by_cik_parsed",
+    "filed_by_name_parsed",
     "issuer_cusip_parsed",
     "pct_of_class_parsed",
     "shares_beneficially_owned_parsed",
     "holder_name_parsed"
   ],
-  "created_utc": "2026-06-01T18:24:07+00:00",
+  "created_utc": "2026-06-01T21:06:40+00:00",
   "duplicate_keys": 20763,
   "filed_date_max": "2021-03-31",
   "filed_date_min": "2021-01-04",
@@ -41,6 +46,14 @@
   "name": "edgar_enriched",
   "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/interim/edgar_enriched_smoke.parquet",
   "rows": 41680,
+  "shards": [
+    {
+      "quarter": 1,
+      "rows": 25,
+      "status": "fetched",
+      "year": 2021
+    }
+  ],
   "status": "pass",
   "successful_edgar_fetches": 25
 }

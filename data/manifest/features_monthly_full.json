@@ -60,14 +60,14 @@
     "analyst_count",
     "forecast_dispersion"
   ],
-  "created_utc": "2026-06-01T20:09:50+00:00",
+  "created_utc": "2026-06-02T12:32:36+00:00",
   "duplicate_keys": 0,
   "key_cols": [
     "permno",
     "signal_month"
   ],
   "linked_events_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/processed/events_linked_full.parquet",
-  "matched_event_rate": 0.4249524056307555,
+  "matched_event_rate": 0.4878923747767189,
   "mode": "full",
   "name": "features_monthly",
   "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/processed/features_monthly_full.parquet",

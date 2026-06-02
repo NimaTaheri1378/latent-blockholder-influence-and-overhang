@@ -10,7 +10,7 @@ from .dashboard import make_dashboard
 from .diagnostics import run_diagnostics
 from .econ import run_econ
 from .external import enrich_edgar, fetch_fred
-from .extract import extract_wrds_core
+from .extract import extract_event_daily_windows, extract_wrds_core
 from .features import build_features
 from .ml import run_ml
 from .pipeline import run_pipeline
@@ -50,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
             _print(fetch_fred(cfg, mode=args.mode, force=args.force))
         elif args.stage == "build-features":
             _print(build_features(cfg, mode=args.mode, force=args.force))
+        elif args.stage == "extract-event-daily":
+            _print(extract_event_daily_windows(cfg, mode=args.mode, force=args.force))
         elif args.stage == "run-econ":
             _print(run_econ(cfg, mode=args.mode))
         elif args.stage == "run-ml":

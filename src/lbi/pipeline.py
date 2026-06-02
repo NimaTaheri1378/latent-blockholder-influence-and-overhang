@@ -7,7 +7,7 @@ from .dashboard import make_dashboard
 from .diagnostics import run_diagnostics
 from .econ import run_econ
 from .external import enrich_edgar, fetch_fred
-from .extract import extract_wrds_core
+from .extract import extract_event_daily_windows, extract_wrds_core
 from .features import build_features
 from .ml import run_ml
 from .plots import make_figures
@@ -25,6 +25,7 @@ def run_pipeline(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
         ("enrich-edgar", lambda: enrich_edgar(cfg, mode=mode, force=force)),
         ("fetch-fred", lambda: fetch_fred(cfg, mode=mode, force=force)),
         ("build-features", lambda: build_features(cfg, mode=mode, force=force)),
+        ("extract-event-daily", lambda: extract_event_daily_windows(cfg, mode=mode, force=force)),
         ("run-econ", lambda: run_econ(cfg, mode=mode)),
         ("run-ml", lambda: run_ml(cfg, mode=mode, force=force)),
         ("backtest", lambda: run_backtest(cfg, mode=mode, force=force)),

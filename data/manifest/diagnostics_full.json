@@ -1,22 +1,14 @@
 {
   "cols": 58,
-  "created_utc": "2026-06-01T20:49:55+00:00",
+  "created_utc": "2026-06-02T13:02:59+00:00",
   "family_ablation": [
-    {
-      "family": "holder_quality",
-      "features": "filer_success_score",
-      "mean_spearman_ic": 0.0032436819557523184,
-      "months": 287,
-      "se_nw": 0.0011449210683067447,
-      "t_nw": 2.8331053079051896
-    },
     {
       "family": "combined",
       "features": "bii,boi,managed_signal",
-      "mean_spearman_ic": 0.0014310119193574273,
+      "mean_spearman_ic": -0.00048407113850899825,
       "months": 287,
-      "se_nw": 0.001077700252022359,
-      "t_nw": 1.3278385308642744
+      "se_nw": 0.0012018951528448196,
+      "t_nw": -0.4027565444150669
     },
     {
       "family": "market_frictions",
@@ -27,42 +19,50 @@
       "t_nw": -0.2964564815902678
     },
     {
+      "family": "holder_quality",
+      "features": "filer_success_score,pct_of_class_mean,pct_of_class_max",
+      "mean_spearman_ic": -0.003661353383343536,
+      "months": 287,
+      "se_nw": 0.0013387934842280166,
+      "t_nw": -2.734815657886749
+    },
+    {
       "family": "influence",
-      "features": "first_13d_flag,g_to_d_switch_flag",
-      "mean_spearman_ic": -0.005240339124482606,
-      "months": 102,
-      "se_nw": 0.0023775574539618176,
-      "t_nw": -2.20408516974024
+      "features": "first_13d_flag,g_to_d_switch_flag,activism_text_score,accumulation_velocity",
+      "mean_spearman_ic": -0.005942394710069469,
+      "months": 287,
+      "se_nw": 0.0012354944732667571,
+      "t_nw": -4.8097299005775795
     },
     {
       "family": "overhang",
-      "features": "boi",
-      "mean_spearman_ic": -0.007314706672513972,
+      "features": "boi,reduction_flag,negative_amendment_count,near_threshold_exit_flag",
+      "mean_spearman_ic": -0.007748602654940239,
       "months": 287,
-      "se_nw": 0.0015700690596458268,
-      "t_nw": -4.658843907263551
+      "se_nw": 0.0014067404082594736,
+      "t_nw": -5.508196543900662
     }
   ],
   "hazard_metrics": [
     {
-      "auc": 0.590039926625662,
-      "average_precision": 0.05153430729742069,
-      "brier": 0.24264497980337085,
-      "mean_predicted_probability": 0.4871491584344807,
+      "auc": 0.6742538959234944,
+      "average_precision": 0.020472647356493623,
+      "brier": 0.2270721067245278,
+      "mean_predicted_probability": 0.45580010384101394,
       "status": "pass",
       "target": "activation_fwd_1m",
-      "test_base_rate": 0.027782158163461978,
+      "test_base_rate": 0.0106951496865396,
       "test_n": 285363,
       "train_n": 931002
     },
     {
-      "auc": 0.639317837762805,
-      "average_precision": 0.05539046723745972,
-      "brier": 0.23406844010586966,
-      "mean_predicted_probability": 0.4771208350916046,
+      "auc": 0.6339566484820047,
+      "average_precision": 0.05680686159511882,
+      "brier": 0.230782912410337,
+      "mean_predicted_probability": 0.47041936258212597,
       "status": "pass",
       "target": "overhang_pressure_fwd_1m",
-      "test_base_rate": 0.026341887350497438,
+      "test_base_rate": 0.02650308554367595,
       "test_n": 285363,
       "train_n": 931002
     }
@@ -88,52 +88,66 @@
     },
     {
       "feature": "managed_signal",
-      "mean_spearman_ic": 0.003898486837591638,
+      "mean_spearman_ic": 0.003099377996158137,
       "months": 287,
-      "se_nw": 0.0011664062545934711,
-      "t_nw": 3.3423061838350496
+      "se_nw": 0.0011012097973091958,
+      "t_nw": 2.8145209057633354
     },
     {
       "feature": "filer_success_score",
-      "mean_spearman_ic": 0.0032436819557523184,
+      "mean_spearman_ic": 0.002237612693732673,
       "months": 287,
-      "se_nw": 0.0011449210683067447,
-      "t_nw": 2.8331053079051896
+      "se_nw": 0.0011006814179230359,
+      "t_nw": 2.032934014598887
     },
     {
       "feature": "bii",
-      "mean_spearman_ic": 0.0014929031199939092,
+      "mean_spearman_ic": -0.0005955042040506724,
       "months": 287,
-      "se_nw": 0.0010782874198358443,
-      "t_nw": 1.3845131571888178
+      "se_nw": 0.0011928526325554695,
+      "t_nw": -0.49922696886279494
     },
     {
       "feature": "filings_count",
-      "mean_spearman_ic": -0.00059536939240471,
+      "mean_spearman_ic": -0.0012958758002119056,
       "months": 287,
-      "se_nw": 0.0020991959523934977,
-      "t_nw": -0.28361782601851504
+      "se_nw": 0.002107173373426596,
+      "t_nw": -0.6149829988144769
+    },
+    {
+      "feature": "activism_text_score",
+      "mean_spearman_ic": -0.002802522150869007,
+      "months": 287,
+      "se_nw": 0.0009955285639396316,
+      "t_nw": -2.815109734047722
+    },
+    {
+      "feature": "accumulation_velocity",
+      "mean_spearman_ic": -0.0032104092008537278,
+      "months": 285,
+      "se_nw": 0.0008216863978370019,
+      "t_nw": -3.9070979017113743
+    },
+    {
+      "feature": "negative_amendment_count",
+      "mean_spearman_ic": -0.006118553860672955,
+      "months": 278,
+      "se_nw": 0.0012363840166497763,
+      "t_nw": -4.94874875303902
     },
     {
       "feature": "boi",
-      "mean_spearman_ic": -0.007314706672513972,
+      "mean_spearman_ic": -0.007748813429012597,
       "months": 287,
-      "se_nw": 0.0015700690596458268,
-      "t_nw": -4.658843907263551
+      "se_nw": 0.001406799386130343,
+      "t_nw": -5.508115446600467
     },
     {
-      "feature": "turnover",
-      "mean_spearman_ic": -0.012457025760171313,
+      "feature": "pct_of_class_mean",
+      "mean_spearman_ic": -0.009277512509508777,
       "months": 287,
-      "se_nw": 0.0074164434566689735,
-      "t_nw": -1.6796495291782714
-    },
-    {
-      "feature": "illiq_proxy",
-      "mean_spearman_ic": -0.05558682688652989,
-      "months": 287,
-      "se_nw": 0.00549925383229841,
-      "t_nw": -10.108067127226496
+      "se_nw": 0.0014799088893222249,
+      "t_nw": -6.268975459535034
     }
   ]
 }

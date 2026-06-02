@@ -35,6 +35,7 @@ python -m lbi.cli audit-schema --config configs/project.yml
 python -m lbi.cli extract --config configs/project.yml --mode smoke
 python -m lbi.cli enrich-edgar --config configs/project.yml --mode smoke
 python -m lbi.cli build-features --config configs/project.yml
+python -m lbi.cli extract-event-daily --config configs/project.yml
 python -m lbi.cli run-econ --config configs/project.yml
 python -m lbi.cli run-ml --config configs/project.yml
 python -m lbi.cli backtest --config configs/project.yml
@@ -48,20 +49,23 @@ the existing allocation with `srun --jobid=55316108`.
 
 ## Current Full-Run Status
 
-See `docs/RESULTS_SUMMARY.md` and `docs/READINESS_AUDIT.md` for the 2026-06-01 full-run
+See `docs/RESULTS_SUMMARY.md` and `docs/READINESS_AUDIT.md` for the 2026-06-02 full-run
 results and proposal-coverage audit.
 
-Key outputs from the cleaned run:
+Key outputs from the final cleaned run:
 
 - Feature panel: 1,216,365 firm-months, zero duplicate `permno`-month keys.
-- Fama-MacBeth `managed_signal` slope: 0.0109, Newey-West t-stat 2.42.
-- Best 25 bps strategy variant: `pred_elastic_net_smooth3_q90_r1`, annual return 10.0%,
-  Sharpe 0.65.
-- LightGBM mean monthly rank IC: 0.0483 over 71 OOS months.
+- Full 13D-family SEC text/header enrichment: 154,120 attempted unique fetches and
+  154,118 successful fetches.
+- Matched CRSP daily event windows: 2,068,442 event-day rows and 26,799 events.
+- LightGBM mean monthly rank IC: 0.0428 over 71 OOS months.
+- Best 25 bps strategy variant: `pred_ensemble_q90_r1_signal`, annual return 30.4%,
+  Sharpe 1.33, Sortino 2.34, Newey-West t-stat 4.14.
 - Dashboard index: `artifacts/dashboard/index_full.html` in the private-output workspace.
 
-Heavy extensions still required before making paper claims about text or daily CARs:
+Remaining evidence caveats before manuscript-style claims:
 
-- full 13D accession-level Item 4 text enrichment;
-- matched-event-window CRSP daily pulls;
-- TAQ-calibrated cost appendix.
+- TAQ-calibrated cost evidence is not yet available;
+- 2025 OOS performance is incomplete because CRSP monthly currently ends in 2024-12-31;
+- the final standalone Fama-MacBeth `managed_signal` slope is positive but not strong enough
+  to be the headline result.

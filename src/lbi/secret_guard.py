@@ -9,10 +9,17 @@ SKIP_DIRS = {
     ".venv",
     "__pycache__",
     ".pytest_cache",
-    "data",
     "logs",
     "artifacts",
 }
+
+SKIP_PATH_PREFIXES = (
+    ("data", "raw"),
+    ("data", "interim"),
+    ("data", "processed"),
+    ("data", "external"),
+    ("data", "cache"),
+)
 
 TEXT_SUFFIXES = {
     ".py",
@@ -41,8 +48,11 @@ def iter_text_files(root: Path):
     for path in root.rglob("*"):
         if not path.is_file():
             continue
-        rel_parts = set(path.relative_to(root).parts)
+        rel_path = path.relative_to(root)
+        rel_parts = set(rel_path.parts)
         if rel_parts & SKIP_DIRS:
+            continue
+        if rel_path.parts[:2] in SKIP_PATH_PREFIXES:
             continue
         if path.suffix.lower() in TEXT_SUFFIXES or path.name in {".gitignore", ".env.example"}:
             yield path

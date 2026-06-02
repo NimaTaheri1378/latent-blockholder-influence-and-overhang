@@ -25,6 +25,60 @@ def _signal_column(preds: pd.DataFrame) -> str:
     raise RuntimeError("No usable portfolio signal found.")
 
 
+def _month_filter(sub: pd.DataFrame, universe_filter: str) -> pd.DataFrame:
+    if universe_filter == "all":
+        return sub
+    mask = pd.Series(True, index=sub.index)
+    if "me_musd" in sub.columns and sub["me_musd"].notna().sum() >= 25:
+        me = pd.to_numeric(sub["me_musd"], errors="coerce")
+        mask &= me.ge(me.quantile(0.2))
+    if "turnover" in sub.columns and sub["turnover"].notna().sum() >= 25:
+        turnover = pd.to_numeric(sub["turnover"], errors="coerce")
+        mask &= turnover.ge(turnover.quantile(0.2))
+    if "illiq_proxy" in sub.columns and sub["illiq_proxy"].notna().sum() >= 25:
+        illiq = pd.to_numeric(sub["illiq_proxy"], errors="coerce")
+        mask &= illiq.le(illiq.quantile(0.8))
+    return sub[mask].copy()
+
+
+def _leg_weights(leg: pd.DataFrame, signal: str, weighting: str, side: str) -> pd.Series:
+    if leg.empty:
+        return pd.Series(dtype=float)
+    if weighting == "value" and "me_musd" in leg.columns and leg["me_musd"].notna().any():
+        raw = pd.to_numeric(leg["me_musd"], errors="coerce").clip(lower=0)
+        cap = raw.quantile(0.95)
+        raw = raw.clip(upper=cap).fillna(0)
+    elif weighting == "signal":
+        ranks = leg[signal].rank(pct=True, method="first")
+        raw = ranks if side == "long" else 1.0 - ranks
+        raw = raw - raw.min() + 0.05
+    else:
+        raw = pd.Series(1.0, index=leg.index)
+    raw = pd.to_numeric(raw, errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    if raw.sum() <= 0:
+        raw = pd.Series(1.0, index=leg.index)
+    return raw / raw.sum()
+
+
+def _weighted_return(leg: pd.DataFrame, ret_col: str, weights: pd.Series) -> float:
+    aligned = pd.to_numeric(leg[ret_col], errors="coerce")
+    valid = aligned.notna() & weights.notna()
+    if not valid.any():
+        return np.nan
+    w = weights[valid]
+    w = w / w.sum()
+    return float((aligned[valid] * w).sum())
+
+
+def _weight_map(leg: pd.DataFrame, weights: pd.Series) -> dict[int, float]:
+    return dict(zip(leg["permno"].astype(int), weights.astype(float)))
+
+
+def _weight_turnover(current: dict[int, float], previous: dict[int, float]) -> float:
+    names = set(current) | set(previous)
+    return float(sum(abs(current.get(name, 0.0) - previous.get(name, 0.0)) for name in names))
+
+
 def form_portfolios(
     df: pd.DataFrame,
     *,
@@ -34,14 +88,17 @@ def form_portfolios(
     long_q: float,
     short_q: float,
     rebalance_every: int = 1,
+    universe_filter: str = "all",
+    weighting: str = "equal",
 ) -> pd.DataFrame:
     work = df.dropna(subset=["signal_month", signal, ret_col]).copy()
     rows = []
-    prev_long: set[int] = set()
-    prev_short: set[int] = set()
+    prev_long_weights: dict[int, float] = {}
+    prev_short_weights: dict[int, float] = {}
     active_long: set[int] = set()
     active_short: set[int] = set()
     for idx, (month, sub) in enumerate(work.groupby("signal_month")):
+        sub = _month_filter(sub, universe_filter)
         if len(sub) < 50 or sub[signal].nunique() < 10:
             continue
         should_rebalance = idx % rebalance_every == 0 or not active_long or not active_short
@@ -59,20 +116,26 @@ def form_portfolios(
             continue
         long_set = set(long["permno"].astype(int))
         short_set = set(short["permno"].astype(int))
+        long_weights = _leg_weights(long, signal, weighting, "long")
+        short_weights = _leg_weights(short, signal, weighting, "short")
+        long_weight_map = _weight_map(long, long_weights)
+        short_weight_map = _weight_map(short, short_weights)
         if should_rebalance:
             turnover = 0.5 * (
-                len(long_set.symmetric_difference(prev_long)) / max(len(long_set), 1)
-                + len(short_set.symmetric_difference(prev_short)) / max(len(short_set), 1)
+                _weight_turnover(long_weight_map, prev_long_weights)
+                + _weight_turnover(short_weight_map, prev_short_weights)
             )
         else:
             turnover = 0.0
-        gross = long[ret_col].mean() - short[ret_col].mean()
+        long_ret = _weighted_return(long, ret_col, long_weights)
+        short_ret = _weighted_return(short, ret_col, short_weights)
+        gross = long_ret - short_ret
         cost = turnover * (cost_bps / 10000.0) * 2.0
         rows.append(
             {
                 "signal_month": month,
-                "long_ret": long[ret_col].mean(),
-                "short_ret": short[ret_col].mean(),
+                "long_ret": long_ret,
+                "short_ret": short_ret,
                 "long_short_gross": gross,
                 "turnover": turnover,
                 "cost_bps": cost_bps,
@@ -83,17 +146,23 @@ def form_portfolios(
                 "rebalance_every": rebalance_every,
                 "signal": signal,
                 "long_quantile": long_q,
+                "universe_filter": universe_filter,
+                "weighting": weighting,
             }
         )
         if should_rebalance:
-            prev_long = long_set
-            prev_short = short_set
+            prev_long_weights = long_weight_map
+            prev_short_weights = short_weight_map
     return pd.DataFrame(rows)
 
 
 def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") -> pd.DataFrame:
     rows = []
-    group_cols = [c for c in ["variant", "signal", "long_quantile", "rebalance_every", "cost_bps"] if c in returns.columns]
+    group_cols = [
+        c
+        for c in ["variant", "signal", "long_quantile", "rebalance_every", "universe_filter", "weighting", "cost_bps"]
+        if c in returns.columns
+    ]
     for keys, sub in returns.groupby(group_cols):
         if not isinstance(keys, tuple):
             keys = (keys,)
@@ -108,6 +177,9 @@ def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") 
         sharpe = ann_ret / ann_vol if ann_vol and ann_vol > 0 else np.nan
         cum = (1.0 + r).cumprod()
         drawdown = cum / cum.cummax() - 1.0
+        max_drawdown = drawdown.min()
+        downside = r[r < 0].std(ddof=1) * np.sqrt(12.0)
+        tail_loss = abs(r.quantile(0.05))
         alpha, se, t = _nw(r)
         rows.append(
             {
@@ -116,7 +188,11 @@ def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") 
                 "ann_return": ann_ret,
                 "ann_vol": ann_vol,
                 "sharpe": sharpe,
-                "max_drawdown": drawdown.min(),
+                "sortino": ann_ret / downside if downside and downside > 0 else np.nan,
+                "calmar": ann_ret / abs(max_drawdown) if max_drawdown and max_drawdown < 0 else np.nan,
+                "skew": r.skew(),
+                "tail_ratio": r.quantile(0.95) / tail_loss if tail_loss and tail_loss > 0 else np.nan,
+                "max_drawdown": max_drawdown,
                 "hit_rate": (r > 0).mean(),
                 "mean_monthly": mean_m,
                 "nw_t": t,
@@ -169,18 +245,29 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
         for signal in signal_candidates:
             for long_q in [0.8, 0.9]:
                 for rebalance_every in [1, 3]:
-                    result = form_portfolios(
-                        data,
-                        signal=signal,
-                        ret_col=ret_col,
-                        cost_bps=float(cost),
-                        long_q=float(long_q),
-                        short_q=float(1.0 - long_q),
-                        rebalance_every=rebalance_every,
-                    )
-                    if not result.empty:
-                        result["variant"] = f"{signal}_q{int(long_q * 100)}_r{rebalance_every}"
-                        frames.append(result)
+                    for universe_filter in ["all", "tradable"]:
+                        for weighting in ["equal", "value", "signal"]:
+                            if weighting != "equal" and rebalance_every != 1:
+                                continue
+                            result = form_portfolios(
+                                data,
+                                signal=signal,
+                                ret_col=ret_col,
+                                cost_bps=float(cost),
+                                long_q=float(long_q),
+                                short_q=float(1.0 - long_q),
+                                rebalance_every=rebalance_every,
+                                universe_filter=universe_filter,
+                                weighting=weighting,
+                            )
+                            if not result.empty:
+                                suffix = f"q{int(long_q * 100)}_r{rebalance_every}"
+                                if universe_filter != "all":
+                                    suffix += f"_{universe_filter}"
+                                if weighting != "equal":
+                                    suffix += f"_{weighting}"
+                                result["variant"] = f"{signal}_{suffix}"
+                                frames.append(result)
     returns = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     summary = performance_summary(returns) if not returns.empty else pd.DataFrame()
     returns_path = cfg.processed_dir / f"portfolio_returns_{mode}.parquet"

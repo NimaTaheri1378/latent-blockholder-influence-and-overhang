@@ -1,0 +1,660 @@
+{
+  "attempted_edgar_fetches": 154120,
+  "cols": 33,
+  "columns": [
+    "accession_no",
+    "form_type",
+    "filed_date",
+    "accepted_datetime",
+    "issuer_cik",
+    "issuer_name",
+    "issuer_ticker",
+    "issuer_cusip",
+    "holder_name",
+    "holder_cik",
+    "shares_beneficially_owned",
+    "pct_of_class",
+    "sole_vote",
+    "shared_vote",
+    "sole_dispositive",
+    "shared_dispositive",
+    "item4_text",
+    "edgar_index_filename",
+    "edgar_index_cik",
+    "_fetch_key",
+    "edgar_url",
+    "edgar_status",
+    "item4_text_edgar",
+    "activism_text_score_edgar",
+    "accepted_datetime_parsed",
+    "subject_cik_parsed",
+    "subject_name_parsed",
+    "filed_by_cik_parsed",
+    "filed_by_name_parsed",
+    "issuer_cusip_parsed",
+    "pct_of_class_parsed",
+    "shares_beneficially_owned_parsed",
+    "holder_name_parsed"
+  ],
+  "created_utc": "2026-06-02T12:14:09+00:00",
+  "duplicate_keys": 701882,
+  "filed_date_max": "2026-05-28",
+  "filed_date_min": "2001-01-02",
+  "key_cols": [
+    "accession_no"
+  ],
+  "mode": "full",
+  "name": "edgar_enriched",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/interim/edgar_enriched_full.parquet",
+  "rows": 1412457,
+  "shards": [
+    {
+      "quarter": 1,
+      "rows": 2271,
+      "status": "fetched",
+      "year": 2001
+    },
+    {
+      "quarter": 2,
+      "rows": 1892,
+      "status": "fetched",
+      "year": 2001
+    },
+    {
+      "quarter": 3,
+      "rows": 1719,
+      "status": "fetched",
+      "year": 2001
+    },
+    {
+      "quarter": 4,
+      "rows": 1911,
+      "status": "fetched",
+      "year": 2001
+    },
+    {
+      "quarter": 1,
+      "rows": 2033,
+      "status": "fetched",
+      "year": 2002
+    },
+    {
+      "quarter": 2,
+      "rows": 2002,
+      "status": "fetched",
+      "year": 2002
+    },
+    {
+      "quarter": 3,
+      "rows": 1784,
+      "status": "fetched",
+      "year": 2002
+    },
+    {
+      "quarter": 4,
+      "rows": 1996,
+      "status": "fetched",
+      "year": 2002
+    },
+    {
+      "quarter": 1,
+      "rows": 2018,
+      "status": "fetched",
+      "year": 2003
+    },
+    {
+      "quarter": 2,
+      "rows": 1969,
+      "status": "fetched",
+      "year": 2003
+    },
+    {
+      "quarter": 3,
+      "rows": 1882,
+      "status": "fetched",
+      "year": 2003
+    },
+    {
+      "quarter": 4,
+      "rows": 1979,
+      "status": "fetched",
+      "year": 2003
+    },
+    {
+      "quarter": 1,
+      "rows": 2163,
+      "status": "fetched",
+      "year": 2004
+    },
+    {
+      "quarter": 2,
+      "rows": 1964,
+      "status": "fetched",
+      "year": 2004
+    },
+    {
+      "quarter": 3,
+      "rows": 1649,
+      "status": "fetched",
+      "year": 2004
+    },
+    {
+      "quarter": 4,
+      "rows": 1902,
+      "status": "fetched",
+      "year": 2004
+    },
+    {
+      "quarter": 1,
+      "rows": 1984,
+      "status": "fetched",
+      "year": 2005
+    },
+    {
+      "quarter": 2,
+      "rows": 1871,
+      "status": "fetched",
+      "year": 2005
+    },
+    {
+      "quarter": 3,
+      "rows": 1814,
+      "status": "fetched",
+      "year": 2005
+    },
+    {
+      "quarter": 4,
+      "rows": 1867,
+      "status": "fetched",
+      "year": 2005
+    },
+    {
+      "quarter": 1,
+      "rows": 2167,
+      "status": "fetched",
+      "year": 2006
+    },
+    {
+      "quarter": 2,
+      "rows": 1973,
+      "status": "fetched",
+      "year": 2006
+    },
+    {
+      "quarter": 3,
+      "rows": 1787,
+      "status": "fetched",
+      "year": 2006
+    },
+    {
+      "quarter": 4,
+      "rows": 2113,
+      "status": "fetched",
+      "year": 2006
+    },
+    {
+      "quarter": 1,
+      "rows": 2230,
+      "status": "fetched",
+      "year": 2007
+    },
+    {
+      "quarter": 2,
+      "rows": 2083,
+      "status": "fetched",
+      "year": 2007
+    },
+    {
+      "quarter": 3,
+      "rows": 2053,
+      "status": "fetched",
+      "year": 2007
+    },
+    {
+      "quarter": 4,
+      "rows": 2129,
+      "status": "fetched",
+      "year": 2007
+    },
+    {
+      "quarter": 1,
+      "rows": 2265,
+      "status": "fetched",
+      "year": 2008
+    },
+    {
+      "quarter": 2,
+      "rows": 1881,
+      "status": "fetched",
+      "year": 2008
+    },
+    {
+      "quarter": 3,
+      "rows": 1769,
+      "status": "fetched",
+      "year": 2008
+    },
+    {
+      "quarter": 4,
+      "rows": 1991,
+      "status": "fetched",
+      "year": 2008
+    },
+    {
+      "quarter": 1,
+      "rows": 2089,
+      "status": "fetched",
+      "year": 2009
+    },
+    {
+      "quarter": 2,
+      "rows": 1658,
+      "status": "fetched",
+      "year": 2009
+    },
+    {
+      "quarter": 3,
+      "rows": 1522,
+      "status": "fetched",
+      "year": 2009
+    },
+    {
+      "quarter": 4,
+      "rows": 1615,
+      "status": "fetched",
+      "year": 2009
+    },
+    {
+      "quarter": 1,
+      "rows": 1713,
+      "status": "fetched",
+      "year": 2010
+    },
+    {
+      "quarter": 2,
+      "rows": 1734,
+      "status": "fetched",
+      "year": 2010
+    },
+    {
+      "quarter": 3,
+      "rows": 1502,
+      "status": "fetched",
+      "year": 2010
+    },
+    {
+      "quarter": 4,
+      "rows": 1615,
+      "status": "fetched",
+      "year": 2010
+    },
+    {
+      "quarter": 1,
+      "rows": 1796,
+      "status": "fetched",
+      "year": 2011
+    },
+    {
+      "quarter": 2,
+      "rows": 1547,
+      "status": "fetched",
+      "year": 2011
+    },
+    {
+      "quarter": 3,
+      "rows": 1411,
+      "status": "fetched",
+      "year": 2011
+    },
+    {
+      "quarter": 4,
+      "rows": 1305,
+      "status": "fetched",
+      "year": 2011
+    },
+    {
+      "quarter": 1,
+      "rows": 1488,
+      "status": "fetched",
+      "year": 2012
+    },
+    {
+      "quarter": 2,
+      "rows": 1322,
+      "status": "fetched",
+      "year": 2012
+    },
+    {
+      "quarter": 3,
+      "rows": 1158,
+      "status": "fetched",
+      "year": 2012
+    },
+    {
+      "quarter": 4,
+      "rows": 1408,
+      "status": "fetched",
+      "year": 2012
+    },
+    {
+      "quarter": 1,
+      "rows": 1563,
+      "status": "fetched",
+      "year": 2013
+    },
+    {
+      "quarter": 2,
+      "rows": 1447,
+      "status": "fetched",
+      "year": 2013
+    },
+    {
+      "quarter": 3,
+      "rows": 1290,
+      "status": "fetched",
+      "year": 2013
+    },
+    {
+      "quarter": 4,
+      "rows": 1432,
+      "status": "fetched",
+      "year": 2013
+    },
+    {
+      "quarter": 1,
+      "rows": 1438,
+      "status": "fetched",
+      "year": 2014
+    },
+    {
+      "quarter": 2,
+      "rows": 1379,
+      "status": "fetched",
+      "year": 2014
+    },
+    {
+      "quarter": 3,
+      "rows": 1373,
+      "status": "fetched",
+      "year": 2014
+    },
+    {
+      "quarter": 4,
+      "rows": 1364,
+      "status": "fetched",
+      "year": 2014
+    },
+    {
+      "quarter": 1,
+      "rows": 1519,
+      "status": "fetched",
+      "year": 2015
+    },
+    {
+      "quarter": 2,
+      "rows": 1458,
+      "status": "fetched",
+      "year": 2015
+    },
+    {
+      "quarter": 3,
+      "rows": 1288,
+      "status": "fetched",
+      "year": 2015
+    },
+    {
+      "quarter": 4,
+      "rows": 1475,
+      "status": "fetched",
+      "year": 2015
+    },
+    {
+      "quarter": 1,
+      "rows": 1586,
+      "status": "fetched",
+      "year": 2016
+    },
+    {
+      "quarter": 2,
+      "rows": 1372,
+      "status": "fetched",
+      "year": 2016
+    },
+    {
+      "quarter": 3,
+      "rows": 1353,
+      "status": "fetched",
+      "year": 2016
+    },
+    {
+      "quarter": 4,
+      "rows": 1376,
+      "status": "fetched",
+      "year": 2016
+    },
+    {
+      "quarter": 1,
+      "rows": 1513,
+      "status": "fetched",
+      "year": 2017
+    },
+    {
+      "quarter": 2,
+      "rows": 1362,
+      "status": "fetched",
+      "year": 2017
+    },
+    {
+      "quarter": 3,
+      "rows": 1269,
+      "status": "fetched",
+      "year": 2017
+    },
+    {
+      "quarter": 4,
+      "rows": 1351,
+      "status": "fetched",
+      "year": 2017
+    },
+    {
+      "quarter": 1,
+      "rows": 1555,
+      "status": "fetched",
+      "year": 2018
+    },
+    {
+      "quarter": 2,
+      "rows": 1416,
+      "status": "fetched",
+      "year": 2018
+    },
+    {
+      "quarter": 3,
+      "rows": 1142,
+      "status": "fetched",
+      "year": 2018
+    },
+    {
+      "quarter": 4,
+      "rows": 1383,
+      "status": "fetched",
+      "year": 2018
+    },
+    {
+      "quarter": 1,
+      "rows": 1354,
+      "status": "fetched",
+      "year": 2019
+    },
+    {
+      "quarter": 2,
+      "rows": 1227,
+      "status": "fetched",
+      "year": 2019
+    },
+    {
+      "quarter": 3,
+      "rows": 1149,
+      "status": "fetched",
+      "year": 2019
+    },
+    {
+      "quarter": 4,
+      "rows": 1200,
+      "status": "fetched",
+      "year": 2019
+    },
+    {
+      "quarter": 1,
+      "rows": 1331,
+      "status": "fetched",
+      "year": 2020
+    },
+    {
+      "quarter": 2,
+      "rows": 1305,
+      "status": "fetched",
+      "year": 2020
+    },
+    {
+      "quarter": 3,
+      "rows": 1220,
+      "status": "fetched",
+      "year": 2020
+    },
+    {
+      "quarter": 4,
+      "rows": 1438,
+      "status": "fetched",
+      "year": 2020
+    },
+    {
+      "quarter": 1,
+      "rows": 1602,
+      "status": "fetched",
+      "year": 2021
+    },
+    {
+      "quarter": 2,
+      "rows": 1281,
+      "status": "fetched",
+      "year": 2021
+    },
+    {
+      "quarter": 3,
+      "rows": 1307,
+      "status": "fetched",
+      "year": 2021
+    },
+    {
+      "quarter": 4,
+      "rows": 1260,
+      "status": "fetched",
+      "year": 2021
+    },
+    {
+      "quarter": 1,
+      "rows": 1362,
+      "status": "fetched",
+      "year": 2022
+    },
+    {
+      "quarter": 2,
+      "rows": 1249,
+      "status": "fetched",
+      "year": 2022
+    },
+    {
+      "quarter": 3,
+      "rows": 1306,
+      "status": "fetched",
+      "year": 2022
+    },
+    {
+      "quarter": 4,
+      "rows": 1265,
+      "status": "fetched",
+      "year": 2022
+    },
+    {
+      "quarter": 1,
+      "rows": 1452,
+      "status": "fetched",
+      "year": 2023
+    },
+    {
+      "quarter": 2,
+      "rows": 1432,
+      "status": "fetched",
+      "year": 2023
+    },
+    {
+      "quarter": 3,
+      "rows": 1352,
+      "status": "fetched",
+      "year": 2023
+    },
+    {
+      "quarter": 4,
+      "rows": 1634,
+      "status": "fetched",
+      "year": 2023
+    },
+    {
+      "quarter": 1,
+      "rows": 1640,
+      "status": "fetched",
+      "year": 2024
+    },
+    {
+      "quarter": 2,
+      "rows": 1376,
+      "status": "fetched",
+      "year": 2024
+    },
+    {
+      "quarter": 3,
+      "rows": 1339,
+      "status": "fetched",
+      "year": 2024
+    },
+    {
+      "quarter": 4,
+      "rows": 1321,
+      "status": "fetched",
+      "year": 2024
+    },
+    {
+      "quarter": 1,
+      "rows": 7,
+      "status": "fetched",
+      "year": 2025
+    },
+    {
+      "quarter": 2,
+      "rows": 3,
+      "status": "fetched",
+      "year": 2025
+    },
+    {
+      "quarter": 3,
+      "rows": 1,
+      "status": "fetched",
+      "year": 2025
+    },
+    {
+      "quarter": 1,
+      "rows": 2,
+      "status": "fetched",
+      "year": 2026
+    },
+    {
+      "quarter": 2,
+      "rows": 7,
+      "status": "fetched",
+      "year": 2026
+    }
+  ],
+  "status": "pass",
+  "successful_edgar_fetches": 154118
+}

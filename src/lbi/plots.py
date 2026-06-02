@@ -46,12 +46,40 @@ def plot_event_curve(cfg: ProjectConfig, mode: str) -> Path | None:
     if df.empty:
         return None
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
-    ax.plot(df["rel_day"], df["car"], color="#1f4e79", linewidth=2.0)
+    label_map = {
+        "all_tracked": "All tracked 13D events",
+        "first_13d": "First 13D",
+        "g_to_d_switch": "13G-to-13D switch",
+        "tracked_event": "Tracked event",
+    }
+    if "event_type" in df.columns:
+        order = ["first_13d", "g_to_d_switch", "all_tracked", "tracked_event"]
+        colors = {
+            "first_13d": "#1f4e79",
+            "g_to_d_switch": "#70ad47",
+            "all_tracked": "#555555",
+            "tracked_event": "#1f4e79",
+        }
+        for event_type in [x for x in order if x in set(df["event_type"].astype(str))]:
+            sub = df[df["event_type"].astype(str).eq(event_type)].sort_values("rel_day")
+            if sub.empty:
+                continue
+            ax.plot(
+                sub["rel_day"],
+                sub["car"],
+                linewidth=2.0 if event_type != "all_tracked" else 1.4,
+                linestyle="--" if event_type == "all_tracked" else "-",
+                color=colors.get(event_type, "#1f4e79"),
+                label=label_map.get(event_type, event_type),
+            )
+        ax.legend(frameon=False, loc="best")
+    else:
+        ax.plot(df["rel_day"], df["car"], color="#1f4e79", linewidth=2.0)
     ax.axvline(0, color="#8a1c1c", linewidth=1.2, linestyle="--")
     ax.axhline(0, color="#222222", linewidth=0.8)
-    ax.set_title("Event-Time Cumulative Return After 13G-to-13D Switches")
-    ax.set_xlabel("Trading-day window proxy around filing date")
-    ax.set_ylabel("Average cumulative return")
+    ax.set_title("Event-Time Cumulative Abnormal Returns Around 13D Filings")
+    ax.set_xlabel("Trading days relative to accepted filing")
+    ax.set_ylabel("Average cumulative abnormal return")
     out = cfg.figure_dir / f"event_curve_{mode}.png"
     _save(fig, out)
     return out
@@ -157,6 +185,40 @@ def plot_cost_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
     return out
 
 
+def plot_local_projections(cfg: ProjectConfig, mode: str) -> Path | None:
+    path = cfg.table_dir / f"local_projections_{mode}.csv"
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return None
+    if df.empty or not {"signal", "horizon_months", "coef"}.issubset(df.columns):
+        return None
+    label_map = {
+        "first_13d_flag": "First 13D",
+        "g_to_d_switch_flag": "13G-to-13D switch",
+        "managed_signal": "Managed BII-BOI",
+    }
+    df = df[df["signal"].isin(label_map)].copy()
+    if "months" in df.columns:
+        df = df[df["months"].ge(24)].copy()
+    if df.empty:
+        return None
+    df["label"] = df["signal"].map(label_map)
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    for label, sub in df.sort_values("horizon_months").groupby("label"):
+        ax.plot(sub["horizon_months"], sub["coef"], marker="o", linewidth=1.8, label=label)
+    ax.axhline(0, color="#222222", linewidth=0.8)
+    ax.set_title("Monthly Local Projections of Future Returns")
+    ax.set_xlabel("Horizon in months")
+    ax.set_ylabel("Cross-sectional slope")
+    ax.legend(frameon=False, loc="best")
+    out = cfg.figure_dir / f"local_projections_{mode}.png"
+    _save(fig, out)
+    return out
+
+
 def plot_family_ablation(cfg: ProjectConfig, mode: str) -> Path | None:
     path = cfg.table_dir / f"family_ablation_{mode}.csv"
     if not path.exists():
@@ -215,6 +277,7 @@ def make_figures(cfg: ProjectConfig, mode: str = "smoke") -> dict:
         plot_portfolio,
         plot_ml_metrics,
         plot_cost_frontier,
+        plot_local_projections,
         plot_family_ablation,
         plot_signal_bins,
     ]:

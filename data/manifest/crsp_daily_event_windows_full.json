@@ -1,0 +1,240 @@
+{
+  "cols": 14,
+  "columns": [
+    "permno",
+    "date",
+    "ret",
+    "retx",
+    "prc",
+    "shrout",
+    "vol",
+    "mkt_ret",
+    "rel_day",
+    "accession_no",
+    "event_date",
+    "event_type",
+    "form_type_norm",
+    "abret_mkt"
+  ],
+  "created_utc": "2026-06-02T12:35:26+00:00",
+  "date_max": "2024-12-31",
+  "date_min": "2000-12-06",
+  "duplicate_keys": 0,
+  "events": 26799,
+  "key_cols": [
+    "accession_no",
+    "rel_day"
+  ],
+  "mode": "full",
+  "name": "crsp_daily_event_windows",
+  "output_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/data/raw/crsp_daily_event_windows_full.parquet",
+  "query_log": [
+    {
+      "chunk": 0,
+      "rows": 192248,
+      "status": "queried",
+      "year": 2001
+    },
+    {
+      "chunk": 0,
+      "rows": 262100,
+      "status": "queried",
+      "year": 2002
+    },
+    {
+      "chunk": 1,
+      "rows": 252400,
+      "status": "queried",
+      "year": 2002
+    },
+    {
+      "chunk": 2,
+      "rows": 20619,
+      "status": "queried",
+      "year": 2002
+    },
+    {
+      "chunk": 0,
+      "rows": 258597,
+      "status": "queried",
+      "year": 2003
+    },
+    {
+      "chunk": 1,
+      "rows": 136187,
+      "status": "queried",
+      "year": 2003
+    },
+    {
+      "chunk": 0,
+      "rows": 252172,
+      "status": "queried",
+      "year": 2004
+    },
+    {
+      "chunk": 1,
+      "rows": 48386,
+      "status": "queried",
+      "year": 2004
+    },
+    {
+      "chunk": 0,
+      "rows": 249784,
+      "status": "queried",
+      "year": 2005
+    },
+    {
+      "chunk": 1,
+      "rows": 54145,
+      "status": "queried",
+      "year": 2005
+    },
+    {
+      "chunk": 0,
+      "rows": 248387,
+      "status": "queried",
+      "year": 2006
+    },
+    {
+      "chunk": 1,
+      "rows": 67989,
+      "status": "queried",
+      "year": 2006
+    },
+    {
+      "chunk": 0,
+      "rows": 244514,
+      "status": "queried",
+      "year": 2007
+    },
+    {
+      "chunk": 1,
+      "rows": 77690,
+      "status": "queried",
+      "year": 2007
+    },
+    {
+      "chunk": 0,
+      "rows": 253405,
+      "status": "queried",
+      "year": 2008
+    },
+    {
+      "chunk": 1,
+      "rows": 50483,
+      "status": "queried",
+      "year": 2008
+    },
+    {
+      "chunk": 0,
+      "rows": 236543,
+      "status": "queried",
+      "year": 2009
+    },
+    {
+      "chunk": 0,
+      "rows": 226531,
+      "status": "queried",
+      "year": 2010
+    },
+    {
+      "chunk": 0,
+      "rows": 244251,
+      "status": "queried",
+      "year": 2011
+    },
+    {
+      "chunk": 0,
+      "rows": 190983,
+      "status": "queried",
+      "year": 2012
+    },
+    {
+      "chunk": 0,
+      "rows": 195028,
+      "status": "queried",
+      "year": 2013
+    },
+    {
+      "chunk": 0,
+      "rows": 226083,
+      "status": "queried",
+      "year": 2014
+    },
+    {
+      "chunk": 0,
+      "rows": 244433,
+      "status": "queried",
+      "year": 2015
+    },
+    {
+      "chunk": 0,
+      "rows": 222981,
+      "status": "queried",
+      "year": 2016
+    },
+    {
+      "chunk": 0,
+      "rows": 224958,
+      "status": "queried",
+      "year": 2017
+    },
+    {
+      "chunk": 0,
+      "rows": 223905,
+      "status": "queried",
+      "year": 2018
+    },
+    {
+      "chunk": 0,
+      "rows": 200358,
+      "status": "queried",
+      "year": 2019
+    },
+    {
+      "chunk": 0,
+      "rows": 222625,
+      "status": "queried",
+      "year": 2020
+    },
+    {
+      "chunk": 0,
+      "rows": 231175,
+      "status": "queried",
+      "year": 2021
+    },
+    {
+      "chunk": 1,
+      "rows": 18000,
+      "status": "queried",
+      "year": 2021
+    },
+    {
+      "chunk": 0,
+      "rows": 251953,
+      "status": "queried",
+      "year": 2022
+    },
+    {
+      "chunk": 0,
+      "rows": 243298,
+      "status": "queried",
+      "year": 2023
+    },
+    {
+      "chunk": 0,
+      "rows": 171711,
+      "status": "queried",
+      "year": 2024
+    },
+    {
+      "chunk": 0,
+      "rows": 0,
+      "status": "queried",
+      "year": 2026
+    }
+  ],
+  "rows": 2068442,
+  "status": "pass",
+  "unique_permnos": 9726
+}

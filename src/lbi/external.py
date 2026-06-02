@@ -34,6 +34,10 @@ REPORTING_RE = re.compile(
     r"name\s+of\s+reporting\s+person(?:s)?\s*:?\s*(.*?)\s+(?:2\.|check\s+the\s+appropriate|i\.r\.s\.)",
     re.IGNORECASE | re.DOTALL,
 )
+SUBJECT_SECTION_RE = re.compile(r"SUBJECT COMPANY:(?P<body>.*?)(?:FILED BY:|BUSINESS ADDRESS:|MAIL ADDRESS:|$)", re.DOTALL)
+FILED_BY_SECTION_RE = re.compile(r"FILED BY:(?P<body>.*?)(?:SUBJECT COMPANY:|BUSINESS ADDRESS:|MAIL ADDRESS:|$)", re.DOTALL)
+HEADER_CIK_RE = re.compile(r"CENTRAL INDEX KEY:\s*([0-9]+)", re.IGNORECASE)
+HEADER_NAME_RE = re.compile(r"COMPANY CONFORMED NAME:\s*(.+)", re.IGNORECASE)
 
 ACTIVISM_TERMS = [
     "board",
@@ -211,6 +215,15 @@ def accession_url(cik: Any, accession_no: Any) -> str | None:
     return f"https://www.sec.gov/Archives/edgar/data/{cik_text}/{accession_clean}/{accession}.txt"
 
 
+def filing_url(row: pd.Series | dict[str, Any]) -> str | None:
+    filename = row.get("edgar_index_filename") if hasattr(row, "get") else None
+    if filename and pd.notna(filename):
+        filename = str(filename).strip()
+        if filename:
+            return f"https://www.sec.gov/Archives/{filename}"
+    return accession_url(row.get("issuer_cik"), row.get("accession_no"))
+
+
 def extract_item4(text: str) -> str:
     match = ITEM4_RE.search(text)
     if not match:
@@ -218,6 +231,24 @@ def extract_item4(text: str) -> str:
     body = re.sub(r"<[^>]+>", " ", match.group("body"))
     body = re.sub(r"\s+", " ", body)
     return body.strip()[:10000]
+
+
+def _header_section_value(pattern: re.Pattern[str], text: str) -> str | None:
+    match = pattern.search(text)
+    if not match:
+        return None
+    body = match.group("body")
+    value = HEADER_CIK_RE.search(body)
+    return value.group(1).lstrip("0") if value else None
+
+
+def _header_section_name(pattern: re.Pattern[str], text: str) -> str | None:
+    match = pattern.search(text)
+    if not match:
+        return None
+    body = match.group("body")
+    value = HEADER_NAME_RE.search(body)
+    return value.group(1).strip()[:250] if value else None
 
 
 def parse_cover_page_fields(text: str) -> dict[str, Any]:
@@ -233,6 +264,10 @@ def parse_cover_page_fields(text: str) -> dict[str, Any]:
     reporting_match = REPORTING_RE.search(compact)
     return {
         "accepted_datetime_parsed": accepted,
+        "subject_cik_parsed": _header_section_value(SUBJECT_SECTION_RE, text),
+        "subject_name_parsed": _header_section_name(SUBJECT_SECTION_RE, text),
+        "filed_by_cik_parsed": _header_section_value(FILED_BY_SECTION_RE, text),
+        "filed_by_name_parsed": _header_section_name(FILED_BY_SECTION_RE, text),
         "issuer_cusip_parsed": cusip_match.group(1).upper() if cusip_match else None,
         "pct_of_class_parsed": pct_match.group(1) if pct_match else None,
         "shares_beneficially_owned_parsed": shares_match.group(1).replace(",", "") if shares_match else None,
@@ -267,53 +302,141 @@ def enrich_edgar(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
         write_json(cfg.manifest_dir / f"edgar_enriched_{mode}.json", man)
         return man
 
-    filings = pd.read_parquet(in_path)
+    target_cols = [
+        "accession_no",
+        "form_type",
+        "filed_date",
+        "issuer_cik",
+        "edgar_index_filename",
+    ]
+    work = pd.read_parquet(in_path, columns=target_cols)
+    work["edgar_index_cik"] = work.get("edgar_index_cik", work.get("issuer_cik"))
     max_filings = (
         cfg.raw["edgar"]["max_filings_smoke"]
         if mode == "smoke"
         else cfg.raw["edgar"].get("max_filings_full")
     )
-    work = filings.copy()
+    if mode == "full":
+        work = work[work["form_type"].astype(str).str.contains("13D", case=False, na=False)].copy()
+    work["_fetch_key"] = work["accession_no"].astype(str)
+    work = work.drop_duplicates("_fetch_key").copy()
     if max_filings:
         work = work.head(int(max_filings))
+    print(f"EDGAR text enrichment mode={mode} target_fetches={len(work)}", flush=True)
     headers = _edgar_headers()
     delay = float(cfg.raw["edgar"]["rate_limit_seconds"])
-    rows: list[dict[str, Any]] = []
     session = requests.Session()
-    for _, row in work.iterrows():
-        url = accession_url(row.get("issuer_cik"), row.get("accession_no"))
-        result = {
-            "accession_no": row.get("accession_no"),
-            "issuer_cik": row.get("issuer_cik"),
-            "edgar_url": url,
-            "edgar_status": "missing_url" if url is None else "pending",
-            "item4_text_edgar": "",
-            "activism_text_score_edgar": 0.0,
-        }
-        if url is not None:
-            try:
-                response = session.get(url, headers=headers, timeout=30)
-                result["edgar_status"] = str(response.status_code)
-                if response.status_code == 200:
-                    item4 = extract_item4(response.text)
-                    result.update(parse_cover_page_fields(response.text))
-                    result["item4_text_edgar"] = item4
-                    result["activism_text_score_edgar"] = activism_score(item4)
-            except Exception as exc:  # pragma: no cover - network runtime
-                result["edgar_status"] = f"error:{type(exc).__name__}"
-            time.sleep(delay)
-        rows.append(result)
-    enriched = pd.DataFrame(rows)
-    merged = filings.merge(enriched, on=["accession_no", "issuer_cik"], how="left")
-    for dest, parsed in [
+    shard_dir = cfg.interim_dir / "edgar_enrichment_shards" / mode
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    frames: list[pd.DataFrame] = []
+    fetched = []
+    work["filed_date"] = pd.to_datetime(work["filed_date"], errors="coerce")
+    work["_year"] = work["filed_date"].dt.year.fillna(0).astype(int)
+    work["_quarter"] = work["filed_date"].dt.quarter.fillna(0).astype(int)
+    for (year, quarter), shard in work.groupby(["_year", "_quarter"], dropna=False):
+        shard_path = shard_dir / f"edgar_text_{year}_q{quarter}.parquet"
+        partial_path = shard_dir / f"edgar_text_{year}_q{quarter}.partial.parquet"
+        if shard_path.exists() and not force:
+            frame = pd.read_parquet(shard_path)
+            frames.append(frame)
+            fetched.append({"year": int(year), "quarter": int(quarter), "status": "cached", "rows": int(len(frame))})
+            continue
+        print(f"EDGAR text shard {year} Q{quarter}: preparing total={len(shard)}", flush=True)
+        existing = pd.DataFrame()
+        if partial_path.exists() and not force:
+            existing = pd.read_parquet(partial_path)
+        rows: list[dict[str, Any]] = existing.to_dict(orient="records") if not existing.empty else []
+        done = pd.Series(dtype=object)
+        if not existing.empty and "fetch_key" in existing.columns:
+            done = existing["fetch_key"].astype(str)
+        shard_keys = shard["_fetch_key"].astype(str)
+        remaining = shard[~shard_keys.isin(set(done))].copy()
+        LOGGER.info(
+            "EDGAR text shard %s Q%s: total=%s existing=%s remaining=%s",
+            year,
+            quarter,
+            len(shard),
+            len(existing),
+            len(remaining),
+        )
+        print(
+            f"EDGAR text shard {year} Q{quarter}: existing={len(existing)} remaining={len(remaining)}",
+            flush=True,
+        )
+        for i, (_, row) in enumerate(remaining.iterrows(), start=len(existing) + 1):
+            url = filing_url(row)
+            result = {
+                "accession_no": row.get("accession_no"),
+                "edgar_index_cik": row.get("edgar_index_cik"),
+                "fetch_key": row.get("_fetch_key"),
+                "edgar_url": url,
+                "edgar_status": "missing_url" if url is None else "pending",
+                "item4_text_edgar": "",
+                "activism_text_score_edgar": 0.0,
+            }
+            if url is not None:
+                for attempt in range(1, 4):
+                    try:
+                        response = session.get(url, headers=headers, timeout=(5, 15))
+                        result["edgar_status"] = str(response.status_code)
+                        if response.status_code == 200:
+                            item4 = extract_item4(response.text)
+                            result.update(parse_cover_page_fields(response.text))
+                            result["item4_text_edgar"] = item4
+                            result["activism_text_score_edgar"] = activism_score(item4)
+                            break
+                        if response.status_code in {403, 429, 503}:
+                            time.sleep(max(2.0, attempt * 2.0))
+                        else:
+                            break
+                    except Exception as exc:  # pragma: no cover - network runtime
+                        result["edgar_status"] = f"error:{type(exc).__name__}"
+                        time.sleep(attempt * 2.0)
+                time.sleep(delay)
+            rows.append(result)
+            if i % 25 == 0:
+                LOGGER.info("EDGAR text shard %s Q%s: %s/%s", year, quarter, i, len(shard))
+                print(f"EDGAR text shard {year} Q{quarter}: {i}/{len(shard)}", flush=True)
+            if i % 250 == 0:
+                write_parquet(pd.DataFrame(rows), partial_path)
+        frame = pd.DataFrame(rows)
+        write_parquet(frame, partial_path)
+        write_parquet(frame, shard_path)
+        try:
+            partial_path.unlink()
+        except FileNotFoundError:
+            pass
+        frames.append(frame)
+        fetched.append({"year": int(year), "quarter": int(quarter), "status": "fetched", "rows": int(len(frame))})
+    enriched = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if not enriched.empty:
+        enriched = enriched.drop_duplicates("fetch_key", keep="last")
+    filings = pd.read_parquet(in_path)
+    filings["edgar_index_cik"] = filings.get("edgar_index_cik", filings.get("issuer_cik"))
+    filings["_fetch_key"] = filings["accession_no"].astype(str)
+    enriched_for_merge = enriched.rename(columns={"fetch_key": "_fetch_key"}).drop(
+        columns=["accession_no", "edgar_index_cik"], errors="ignore"
+    )
+    merged = filings.merge(enriched_for_merge, on="_fetch_key", how="left")
+    fill_mappings = [
         ("accepted_datetime", "accepted_datetime_parsed"),
         ("issuer_cusip", "issuer_cusip_parsed"),
         ("pct_of_class", "pct_of_class_parsed"),
         ("shares_beneficially_owned", "shares_beneficially_owned_parsed"),
         ("holder_name", "holder_name_parsed"),
-    ]:
+    ]
+    override_mappings = [
+        ("issuer_cik", "subject_cik_parsed"),
+        ("issuer_name", "subject_name_parsed"),
+        ("holder_cik", "filed_by_cik_parsed"),
+        ("holder_name", "filed_by_name_parsed"),
+    ]
+    for dest, parsed in fill_mappings:
         if parsed in merged.columns:
             merged[dest] = merged[dest].where(merged[dest].notna(), merged[parsed])
+    for dest, parsed in override_mappings:
+        if parsed in merged.columns:
+            merged[dest] = merged[dest].where(merged[parsed].isna(), merged[parsed])
     write_parquet(merged, out)
     man = manifest(
         name="edgar_enriched",
@@ -326,6 +449,7 @@ def enrich_edgar(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
             "mode": mode,
             "attempted_edgar_fetches": int(len(work)),
             "successful_edgar_fetches": int((enriched["edgar_status"] == "200").sum()) if len(enriched) else 0,
+            "shards": fetched,
         },
     )
     write_json(cfg.manifest_dir / f"edgar_enriched_{mode}.json", man)

@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet("audit-schema","extract","enrich-edgar","fetch-fred","build-features","run-econ","run-ml","backtest","make-figures","make-dashboard","pipeline","scan-secrets")]
+    [ValidateSet("audit-schema","extract","enrich-edgar","fetch-fred","build-features","extract-event-daily","run-econ","run-ml","backtest","make-figures","make-dashboard","pipeline","scan-secrets")]
     [string]$Stage,
 
     [ValidateSet("smoke","full")]
@@ -46,8 +46,26 @@ if (Get-Command rsync -ErrorAction SilentlyContinue) {
     $remoteTarget = "${RemoteHost}:`"$RemoteRoot/`""
     rsync -az --delete $exclude -e "ssh -i `"$Key`" -o BatchMode=yes" "$LocalRoot/" $remoteTarget
 } else {
-    $remoteTarget = "${RemoteHost}:`"$RemoteRoot/`""
-    scp -i $Key -r "$LocalRoot\*" $remoteTarget
+    $archive = Join-Path $env:TEMP "lbi_remote_stage.tgz"
+    if (Test-Path $archive) {
+        Remove-Item -LiteralPath $archive -Force
+    }
+    tar -czf $archive `
+        -C $LocalRoot `
+        "--exclude=.git" `
+        "--exclude=.env" `
+        "--exclude=.env.*" `
+        "--exclude=data/raw" `
+        "--exclude=data/interim" `
+        "--exclude=data/processed" `
+        "--exclude=logs" `
+        "--exclude=artifacts" `
+        "--exclude=__pycache__" `
+        "--exclude=.pytest_cache" `
+        .
+    scp -i $Key $archive "${RemoteHost}:/tmp/lbi_remote_stage.tgz"
+    ssh -o BatchMode=yes -i $Key $RemoteHost "cd '$RemoteRoot' && tar -xzf /tmp/lbi_remote_stage.tgz && rm -f /tmp/lbi_remote_stage.tgz"
+    Remove-Item -LiteralPath $archive -Force
 }
 
 $forceArg = ""

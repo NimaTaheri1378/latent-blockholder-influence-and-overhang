@@ -1,70 +1,194 @@
 {
   "cols": 58,
-  "created_utc": "2026-06-01T20:10:42+00:00",
+  "created_utc": "2026-06-02T12:36:22+00:00",
   "decile_summary": {
-    "mean": 0.0017917681133677466,
+    "mean": 5.5310906859158274e-05,
     "months": 287,
-    "se_nw": 0.0015062051669443813,
-    "t_nw": 1.1895910017376206
+    "se_nw": 0.0014947376438192062,
+    "t_nw": 0.037003755868376544
   },
   "fm_terms": [
     {
-      "coef": 0.008862950262927187,
+      "coef": 0.008850078718227164,
       "months": 287,
-      "se_nw": 0.004010894411533076,
-      "t_nw": 2.20971916823398,
+      "se_nw": 0.004010071107091,
+      "t_nw": 2.206963039278179,
       "term": "const"
     },
     {
-      "coef": 0.0037148591730929758,
+      "coef": 0.008430080768166101,
       "months": 287,
-      "se_nw": 0.006990391485799541,
-      "t_nw": 0.5314236235036958,
+      "se_nw": 0.0057727704837931,
+      "t_nw": 1.4603180209283098,
       "term": "bii"
     },
     {
-      "coef": -0.006486219021283678,
+      "coef": 0.003895865021511793,
       "months": 287,
-      "se_nw": 0.01018900140796223,
-      "t_nw": -0.6365902566482128,
+      "se_nw": 0.006545330611855526,
+      "t_nw": 0.5952128704477099,
       "term": "boi"
     },
     {
-      "coef": 0.010201078080602525,
+      "coef": 0.004534215821137756,
       "months": 287,
-      "se_nw": 0.004890785253701384,
-      "t_nw": 2.085775095703143,
+      "se_nw": 0.004393758669211994,
+      "t_nw": 1.03196742527303,
       "term": "managed_signal"
     },
     {
-      "coef": -3.856958829507645e-08,
+      "coef": -3.750039753568656e-08,
       "months": 287,
-      "se_nw": 2.4880623056037544e-08,
-      "t_nw": -1.550185789487982,
+      "se_nw": 2.460953077590172e-08,
+      "t_nw": -1.523816031974405,
       "term": "me_musd"
     },
     {
-      "coef": -0.0006506430364727352,
+      "coef": -0.0006446821214191614,
       "months": 287,
-      "se_nw": 0.00026478911183758864,
-      "t_nw": -2.457212201655083,
+      "se_nw": 0.0002648971388578761,
+      "t_nw": -2.433707378640467,
       "term": "turnover"
     },
     {
-      "coef": 130.90979835147405,
+      "coef": 131.4396640475008,
       "months": 287,
-      "se_nw": 30.22585710988084,
-      "t_nw": 4.331053305637431,
+      "se_nw": 30.369924642810204,
+      "t_nw": 4.327954895950587,
       "term": "illiq_proxy"
+    }
+  ],
+  "local_projection_terms": [
+    {
+      "avg_nobs": 4174.909407665506,
+      "coef": -0.005388621674419041,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 1,
+      "months": 287,
+      "se_nw": 0.0026144697272544107,
+      "signal": "first_13d_flag",
+      "t_nw": -2.061076331558029
+    },
+    {
+      "avg_nobs": 5037.333333333333,
+      "coef": 0.23943598375489575,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 1,
+      "months": 3,
+      "se_nw": NaN,
+      "signal": "g_to_d_switch_flag",
+      "t_nw": NaN
+    },
+    {
+      "avg_nobs": 4174.909407665506,
+      "coef": 0.0038921215454390526,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 1,
+      "months": 287,
+      "se_nw": 0.004312658813421465,
+      "signal": "managed_signal",
+      "t_nw": 0.9024877027893663
+    },
+    {
+      "avg_nobs": 4119.287719298246,
+      "coef": -0.014506796964911221,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 3,
+      "months": 285,
+      "se_nw": 0.004403311789344715,
+      "signal": "first_13d_flag",
+      "t_nw": -3.294519593187852
+    },
+    {
+      "avg_nobs": 4864.5,
+      "coef": 0.8821904223775106,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 3,
+      "months": 2,
+      "se_nw": NaN,
+      "signal": "g_to_d_switch_flag",
+      "t_nw": NaN
+    },
+    {
+      "avg_nobs": 4119.287719298246,
+      "coef": 0.00542113284138466,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 3,
+      "months": 285,
+      "se_nw": 0.005705020847182074,
+      "signal": "managed_signal",
+      "t_nw": 0.9502389187696594
+    },
+    {
+      "avg_nobs": 4037.3120567375886,
+      "coef": -0.020215685923723834,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 6,
+      "months": 282,
+      "se_nw": 0.007873356822154965,
+      "signal": "first_13d_flag",
+      "t_nw": -2.5676069788731777
+    },
+    {
+      "avg_nobs": 4751.0,
+      "coef": 1.7935899186972168,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 6,
+      "months": 2,
+      "se_nw": NaN,
+      "signal": "g_to_d_switch_flag",
+      "t_nw": NaN
+    },
+    {
+      "avg_nobs": 4037.3120567375886,
+      "coef": 0.0008410172126701291,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 6,
+      "months": 282,
+      "se_nw": 0.009463350129152939,
+      "signal": "managed_signal",
+      "t_nw": 0.08887098133242252
+    },
+    {
+      "avg_nobs": 3877.996376811594,
+      "coef": -0.024979928403556364,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 12,
+      "months": 276,
+      "se_nw": 0.012966052528718963,
+      "signal": "first_13d_flag",
+      "t_nw": -1.9265638750288452
+    },
+    {
+      "avg_nobs": 4533.5,
+      "coef": -0.4264852365722567,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 12,
+      "months": 2,
+      "se_nw": NaN,
+      "signal": "g_to_d_switch_flag",
+      "t_nw": NaN
+    },
+    {
+      "avg_nobs": 3877.996376811594,
+      "coef": -0.012507023072295785,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii,boi",
+      "horizon_months": 12,
+      "months": 276,
+      "se_nw": 0.015681980674512385,
+      "signal": "managed_signal",
+      "t_nw": -0.797541033360869
     }
   ],
   "mode": "full",
   "name": "econ",
   "outputs": {
     "decile_spreads": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/decile_spreads_full.csv",
+    "double_sorts": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/double_sorts_full.csv",
     "event_curve": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/event_curve_full.csv",
     "factor_alpha": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/factor_alpha_full.csv",
-    "fama_macbeth": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/fama_macbeth_full.csv"
+    "fama_macbeth": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/fama_macbeth_full.csv",
+    "local_projections": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/local_projections_full.csv"
   },
   "rows": 1216365,
   "status": "pass"

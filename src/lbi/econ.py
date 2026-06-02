@@ -76,8 +76,133 @@ def decile_spreads(panel: pd.DataFrame, signal: str, ret_col: str) -> pd.DataFra
     return spreads
 
 
+def _forward_cumulative_return(panel: pd.DataFrame, horizon: int, ret_col: str = "ret") -> pd.Series:
+    returns = pd.to_numeric(panel[ret_col], errors="coerce")
+    future = pd.concat([returns.groupby(panel["permno"]).shift(-step) for step in range(1, horizon + 1)], axis=1)
+    cumulative = (1.0 + future).prod(axis=1) - 1.0
+    cumulative[future.notna().sum(axis=1) < horizon] = np.nan
+    return cumulative
+
+
+def local_projections(
+    panel: pd.DataFrame,
+    signals: list[str],
+    controls: list[str],
+    horizons: tuple[int, ...] = (1, 3, 6, 12),
+) -> pd.DataFrame:
+    if panel.empty or "ret" not in panel.columns:
+        return pd.DataFrame()
+    work = panel.sort_values(["permno", "signal_month"]).copy()
+    if "me_musd" in work.columns:
+        work["log_me_musd"] = np.log1p(pd.to_numeric(work["me_musd"], errors="coerce").clip(lower=0))
+    rows = []
+    for horizon in horizons:
+        y_col = f"ret_cum_fwd_{horizon}m"
+        work[y_col] = _forward_cumulative_return(work, horizon)
+        for signal in [s for s in signals if s in work.columns and work[s].nunique(dropna=True) > 1]:
+            available_controls = [
+                c for c in controls if c in work.columns and c != signal and work[c].nunique(dropna=True) > 1
+            ]
+            slope_rows = []
+            for month, sub in work.dropna(subset=[y_col, signal, *available_controls]).groupby("signal_month"):
+                if len(sub) < max(100, len(available_controls) + 10) or sub[signal].nunique() < 2:
+                    continue
+                x = sm.add_constant(sub[[signal, *available_controls]].astype(float), has_constant="add")
+                y = sub[y_col].astype(float)
+                try:
+                    res = sm.OLS(y, x).fit()
+                except Exception:
+                    continue
+                slope_rows.append({"signal_month": month, "coef": res.params.get(signal, np.nan), "nobs": int(res.nobs)})
+            slopes = pd.DataFrame(slope_rows)
+            if slopes.empty:
+                continue
+            coef, se, t = _nw_tstat(slopes["coef"])
+            rows.append(
+                {
+                    "signal": signal,
+                    "horizon_months": horizon,
+                    "coef": coef,
+                    "se_nw": se,
+                    "t_nw": t,
+                    "months": len(slopes),
+                    "avg_nobs": float(slopes["nobs"].mean()),
+                    "controls": ",".join(available_controls),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def double_sort_spreads(
+    panel: pd.DataFrame,
+    signal: str,
+    ret_col: str,
+    conditioners: tuple[str, ...] = ("me_musd", "turnover", "illiq_proxy"),
+) -> pd.DataFrame:
+    if panel.empty or signal not in panel.columns or ret_col not in panel.columns:
+        return pd.DataFrame()
+    work = panel.dropna(subset=["signal_month", signal, ret_col]).copy()
+    rows = []
+    for conditioner in [c for c in conditioners if c in work.columns]:
+        for month, sub in work.dropna(subset=[conditioner]).groupby("signal_month"):
+            if len(sub) < 100 or sub[conditioner].nunique() < 5:
+                continue
+            rank = sub[conditioner].rank(pct=True)
+            for state, mask in [("low", rank.le(0.5)), ("high", rank.gt(0.5))]:
+                part = sub[mask].copy()
+                if len(part) < 50 or part[signal].nunique() < 10:
+                    continue
+                part["bucket"] = pd.qcut(part[signal].rank(method="first"), 10, labels=False, duplicates="drop") + 1
+                ret = part.groupby("bucket")[ret_col].mean()
+                rows.append(
+                    {
+                        "signal_month": month,
+                        "conditioner": conditioner,
+                        "state": state,
+                        "long": ret.get(10, np.nan),
+                        "short": ret.get(1, np.nan),
+                        "long_short": ret.get(10, np.nan) - ret.get(1, np.nan),
+                        "n": len(part),
+                    }
+                )
+    spreads = pd.DataFrame(rows)
+    if spreads.empty:
+        return spreads
+    out = []
+    for (conditioner, state), sub in spreads.groupby(["conditioner", "state"]):
+        mean, se, t = _nw_tstat(sub["long_short"])
+        out.append(
+            {
+                "conditioner": conditioner,
+                "state": state,
+                "mean_long_short": mean,
+                "se_nw": se,
+                "t_nw": t,
+                "months": len(sub),
+                "avg_n": float(sub["n"].mean()),
+            }
+        )
+    return pd.DataFrame(out).sort_values(["conditioner", "state"])
+
+
 def event_study(events: pd.DataFrame, daily: pd.DataFrame, signal_col: str = "g_to_d_switch_flag") -> pd.DataFrame:
-    if events.empty or daily.empty or signal_col not in events:
+    if daily.empty:
+        return pd.DataFrame()
+    if {"accession_no", "event_date", "rel_day"}.issubset(daily.columns):
+        stacked = daily.copy()
+        ret_col = "abret_mkt" if "abret_mkt" in stacked.columns and stacked["abret_mkt"].notna().any() else "ret"
+        stacked["ar"] = pd.to_numeric(stacked[ret_col], errors="coerce")
+        if "event_type" not in stacked.columns:
+            stacked["event_type"] = "tracked_event"
+        by_type = stacked.groupby(["event_type", "rel_day"], as_index=False).agg(ar=("ar", "mean"), n=("ar", "count"))
+        pooled = stacked.groupby("rel_day", as_index=False).agg(ar=("ar", "mean"), n=("ar", "count"))
+        pooled["event_type"] = "all_tracked"
+        curve = pd.concat([pooled, by_type], ignore_index=True, sort=False)
+        curve = curve.sort_values(["event_type", "rel_day"])
+        curve["car"] = curve.groupby("event_type")["ar"].transform(lambda s: s.fillna(0).cumsum())
+        curve["return_measure"] = ret_col
+        return curve
+    if events.empty or signal_col not in events:
         return pd.DataFrame()
     ev = events[(events[signal_col] > 0) & events["permno"].notna()].copy()
     if ev.empty:
@@ -102,6 +227,7 @@ def event_study(events: pd.DataFrame, daily: pd.DataFrame, signal_col: str = "g_
     stacked = pd.concat(rows, ignore_index=True)
     stacked["ar"] = stacked["ret"]
     curve = stacked.groupby("rel_day", as_index=False).agg(ar=("ar", "mean"), n=("ar", "count"))
+    curve["event_type"] = "g_to_d_switch"
     curve["car"] = curve["ar"].fillna(0).cumsum()
     return curve
 
@@ -147,11 +273,16 @@ def run_econ(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
     ]
     fm = fama_macbeth(panel, target, controls, min_obs=20 if mode == "smoke" else 100)
     spreads = decile_spreads(panel, "managed_signal", target)
+    lp_controls = [c for c in ["log_me_musd", "turnover", "illiq_proxy", "bii", "boi"] if c in panel.columns or c == "log_me_musd"]
+    lps = local_projections(panel, ["first_13d_flag", "g_to_d_switch_flag", "managed_signal"], lp_controls)
+    double_sorts = double_sort_spreads(panel, "managed_signal", target)
     ff_path = cfg.raw_dir / f"ff_monthly_{mode}.parquet"
     ff = pd.read_parquet(ff_path) if ff_path.exists() else pd.DataFrame()
     alpha = factor_alpha(spreads, ff) if not spreads.empty else pd.DataFrame()
     events_path = cfg.processed_dir / f"events_linked_{mode}.parquet"
-    daily_path = cfg.raw_dir / f"crsp_daily_{mode}.parquet"
+    daily_path = cfg.raw_dir / f"crsp_daily_event_windows_{mode}.parquet"
+    if not daily_path.exists():
+        daily_path = cfg.raw_dir / f"crsp_daily_{mode}.parquet"
     events = pd.read_parquet(events_path) if events_path.exists() else pd.DataFrame()
     daily = pd.read_parquet(daily_path) if daily_path.exists() else pd.DataFrame()
     curve = event_study(events, daily)
@@ -163,6 +294,8 @@ def run_econ(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
         "decile_spreads": spreads,
         "factor_alpha": alpha,
         "event_curve": curve,
+        "local_projections": lps,
+        "double_sorts": double_sorts,
     }.items():
         path = out_dir / f"{name}_{mode}.csv"
         df.to_csv(path, index=False)
@@ -176,6 +309,7 @@ def run_econ(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
             "outputs": outputs,
             "fm_terms": fm.to_dict(orient="records") if not fm.empty else [],
             "decile_summary": spreads.attrs.get("summary", {}) if not spreads.empty else {},
+            "local_projection_terms": lps.to_dict(orient="records") if not lps.empty else [],
             "mode": mode,
         },
     )

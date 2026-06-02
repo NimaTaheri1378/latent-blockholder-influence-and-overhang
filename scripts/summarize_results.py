@@ -10,11 +10,15 @@ def main() -> None:
         "ann_return",
         "ann_vol",
         "sharpe",
+        "sortino",
+        "calmar",
         "nw_t",
         "max_drawdown",
         "hit_rate",
+        "tail_ratio",
         "avg_turnover",
     ]
+    cols = [c for c in cols if c in df.columns]
     for cost in [0.0, 25.0, 50.0, 100.0]:
         print(f"\nCOST {cost:g} bps")
         top = df[df["cost_bps"].eq(cost)].sort_values("sharpe", ascending=False)[cols].head(8)
@@ -23,4 +27,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

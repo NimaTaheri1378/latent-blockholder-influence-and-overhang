@@ -1,0 +1,7 @@
+{
+  "created_utc": "2026-06-01T21:07:23+00:00",
+  "mode": "smoke",
+  "name": "crsp_daily_event_windows",
+  "reason": "No matched first-13D or 13G-to-13D events.",
+  "status": "blocked"
+}

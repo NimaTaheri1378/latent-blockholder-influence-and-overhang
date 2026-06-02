@@ -109,7 +109,18 @@ def _walk_forward_predictions(panel: pd.DataFrame, target: str, features: list[s
         x_train = train[features]
         y_train = train[target].astype(float)
         x_test = test[features]
-        year_pred = test[["permno", "signal_month", target, "ret_fwd_1m", "me_musd", "turnover"]].copy()
+        metadata_cols = [
+            "permno",
+            "signal_month",
+            target,
+            "ret_fwd_1m",
+            "me_musd",
+            "turnover",
+            "illiq_proxy",
+            "prc_abs",
+            "vol",
+        ]
+        year_pred = test[[c for c in metadata_cols if c in test.columns]].copy()
         year_pred["model_vintage_year"] = year
         for name, model in models.items():
             LOGGER.info("Fitting %s for target year %s: train=%s test=%s", name, year, len(train), len(test))

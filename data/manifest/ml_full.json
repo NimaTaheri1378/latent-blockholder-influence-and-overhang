@@ -1,6 +1,6 @@
 {
-  "cols": 12,
-  "created_utc": "2026-06-01T20:32:49+00:00",
+  "cols": 15,
+  "created_utc": "2026-06-02T12:59:03+00:00",
   "features": [
     "bii",
     "boi",
@@ -25,36 +25,36 @@
   ],
   "metrics": [
     {
-      "mean_pearson_ic": 0.020768902818486482,
-      "mean_spearman_ic": 0.02109927149468164,
+      "mean_pearson_ic": 0.018382907080010034,
+      "mean_spearman_ic": 0.020172461407870924,
       "model": "elastic_net",
       "months": 71,
       "n": 279850,
-      "oos_r2": -0.012260709945822068
+      "oos_r2": -0.013070326338462834
     },
     {
-      "mean_pearson_ic": 0.012175670883601874,
-      "mean_spearman_ic": 0.0035422409236220654,
+      "mean_pearson_ic": 0.006714528106216236,
+      "mean_spearman_ic": -0.0058981405030206395,
       "model": "random_forest",
       "months": 71,
       "n": 279850,
-      "oos_r2": -0.017231339517748134
+      "oos_r2": -0.02485692272456652
     },
     {
-      "mean_pearson_ic": 0.03007542043799381,
-      "mean_spearman_ic": 0.048330014825271946,
+      "mean_pearson_ic": 0.03903618765391155,
+      "mean_spearman_ic": 0.04279095247583008,
       "model": "lightgbm",
       "months": 71,
       "n": 279850,
-      "oos_r2": -0.012476490675728646
+      "oos_r2": -0.02251752706140131
     },
     {
-      "mean_pearson_ic": 0.02869095682005568,
-      "mean_spearman_ic": 0.0453691820651542,
+      "mean_pearson_ic": 0.036363459639882925,
+      "mean_spearman_ic": 0.036405913038859206,
       "model": "ensemble",
       "months": 71,
       "n": 279850,
-      "oos_r2": -0.006569671849358638
+      "oos_r2": -0.010705510445158106
     }
   ],
   "metrics_path": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/ml_metrics_full.csv",
@@ -67,7 +67,7 @@
     "enabled": true,
     "event_rows": 1412457,
     "gpu_device": "NVIDIA A100-PCIE-40GB",
-    "gpu_smoke_mean": 3.2294318675994873,
+    "gpu_smoke_mean": 3.2356157302856445,
     "torch_version": "2.6.0+cu124"
   },
   "status": "pass"
