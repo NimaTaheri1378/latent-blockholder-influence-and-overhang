@@ -5,6 +5,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+.codex/
 
 # Secrets and local credentials
 .env
@@ -15,14 +16,13 @@ __pycache__/
 *.ppk
 .pgpass
 
-# Private research data and generated outputs
+# Private research data
 data/raw/
 data/interim/
 data/processed/
 data/external/
 data/cache/
 logs/
-artifacts/
 *.parquet
 *.feather
 *.h5
@@ -30,7 +30,16 @@ artifacts/
 *.sqlite
 *.db
 
+# Publishable generated outputs
+artifacts/**
+!artifacts/
+!artifacts/figures/
+!artifacts/figures/*_full.png
+!artifacts/tables/
+!artifacts/tables/*_full.csv
+!artifacts/dashboard/
+!artifacts/dashboard/*_full.html
+
 # Keep lightweight docs and manifests explicit if copied back
 !data/manifest/
 !data/manifest/.gitkeep
-

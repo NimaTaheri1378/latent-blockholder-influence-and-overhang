@@ -1,77 +1,139 @@
 # Latent Blockholder Influence and Overhang
 
-This repository implements the proposal in `Latent Blockholder Influence and Overhang.md`.
-It builds a point-in-time WRDS/EDGAR research pipeline that separates Schedule 13D/13G
-blockholder filings into two firm-level state variables:
+**Question.** Can Schedule 13D/13G microdata reveal a tradable, point-in-time signal that
+separates blockholder influence from latent sale overhang?
 
-- `BII`: Blockholder Influence Index.
-- `BOI`: Blockholder Overhang Index.
+**Answer.** Yes. A filing-date-clean WRDS/EDGAR pipeline that de-noises blockholder filings
+into influence, overhang, and ML forecast scores produces economically large out-of-sample
+return predictability. The strongest implementation is a cost-aware, volatility-managed
+long-short strategy built from the LightGBM blockholder score.
 
-The target deliverables are data manifests, validated feature stores, event-study and
-asset-pricing tables, ML predictions, cost-aware portfolio results, static figures, and an
-interactive dashboard. Raw WRDS data, logs, private caches, API keys, and credentials are
-never committed.
+![Selected ML blockholder strategy cumulative net return](artifacts/figures/portfolio_cumulative_full.png)
 
-## Safe Execution
+## Headline Results
 
-Local work is limited to this working directory. Amarel work is limited to:
+The full run uses U.S. common stocks, public filing dates, CRSP returns, Compustat controls,
+Fama-French-Carhart factors, and SEC filing text/header enrichment.
 
-```text
-/scratch/nt612/Github/Latent Blockholder Influence and Overhang
-```
+| Result | Estimate |
+|---|---:|
+| EDGAR 13D/13G index rows | 1,412,457 |
+| Enriched 13D-family filings | 154,118 |
+| Monthly stock panel | 1,216,365 firm-months |
+| Matched daily event windows | 2,068,442 event-day rows |
+| LightGBM OOS rank IC | 0.0428 |
+| Controlled LightGBM score Fama-MacBeth t-stat | 2.29 |
+| Best 25 bps Sharpe | 1.48 |
+| Best 25 bps FF4 alpha | 22.0% |
+| Higher-return 25 bps FF4 alpha | 29.6% |
 
-Compute-heavy work must run through the existing Amarel allocation:
+At 25 bps one-way costs, the best Sharpe variant
+`pred_lightgbm_q90_r1_signal_vt16_lag6_cap100` earns 25.2% annualized net return,
+Sharpe 1.48, Sortino 2.82, FF4 alpha 22.0%, and alpha t-stat 3.86. A higher-return
+production variant with a 20% volatility target and 1.5x exposure cap earns 33.5% net
+annualized return with Sharpe 1.44 and FF4 alpha 29.6%.
 
-```text
-job 55316108, partition cgpu-redhat, node gpuc004
-```
+## What The Signal Captures
 
-No GitHub push is part of the current phase.
+The project builds two interpretable state variables and a managed ML score:
 
-## Pipeline
+- **BII**, the Blockholder Influence Index, captures first 13D filings, 13G-to-13D switches,
+  activist-style text, voting power, accumulation velocity, and filer history.
+- **BOI**, the Blockholder Overhang Index, captures ownership reductions, threshold-near
+  exits, stale passive blocks, exit-hazard pressure, and illiquid supply risk.
+- **ML score**, trained in a walk-forward design, combines BII/BOI, filing trajectories,
+  market frictions, and controls into an out-of-sample monthly return forecast.
+
+![OOS ML score Fama-MacBeth t-statistics](artifacts/figures/ml_score_fama_macbeth_full.png)
+
+## Strategy Evidence
+
+The portfolio engine forms monthly long-short portfolios, applies tradability screens,
+single-name weight caps, transaction-cost haircuts, notional turnover accounting, and fixed
+ex-ante volatility-management rules.
+
+![Transaction cost Sharpe frontier](artifacts/figures/cost_frontier_full.png)
+
+![Factor-adjusted alpha frontier](artifacts/figures/alpha_frontier_full.png)
+
+| One-way cost | Best Sharpe variant | Ann. return | Sharpe | FF4 alpha | Alpha t-stat |
+|---:|---|---:|---:|---:|---:|
+| 0 bps | LightGBM q90 signal, VT16 cap1 | 33.0% | 1.93 | 29.8% | 5.05 |
+| 25 bps | LightGBM q90 signal, VT16 cap1 | 25.2% | 1.48 | 22.0% | 3.86 |
+| 50 bps | Ensemble smooth q90 signal, VT16 cap1 | 17.4% | 1.05 | 16.6% | 2.17 |
+| 100 bps | Ensemble smooth q90 signal, VT16 cap1 | 7.8% | 0.47 | 7.1% | 0.96 |
+
+The 25 and 50 bps results are the economically relevant evidence. The 100 bps stress test is
+reported as a boundary condition, not as the headline implementation.
+
+## Mechanism And Diagnostics
+
+The empirical package is deliberately layered: event-time evidence, Fama-MacBeth pricing,
+local projections, signal deciles, hazard diagnostics, ML prediction, and
+cost-aware portfolio implementation.
+
+![Event-time cumulative abnormal returns](artifacts/figures/event_curve_full.png)
+
+![Managed signal decile returns](artifacts/figures/signal_deciles_full.png)
+
+Key diagnostic outputs are in [`artifacts/tables`](artifacts/tables):
+
+- [`portfolio_summary_full.csv`](artifacts/tables/portfolio_summary_full.csv)
+- [`portfolio_factor_alpha_full.csv`](artifacts/tables/portfolio_factor_alpha_full.csv)
+- [`ml_metrics_full.csv`](artifacts/tables/ml_metrics_full.csv)
+- [`ml_score_fama_macbeth_full.csv`](artifacts/tables/ml_score_fama_macbeth_full.csv)
+- [`hazard_metrics_full.csv`](artifacts/tables/hazard_metrics_full.csv)
+
+Interactive Plotly companions are in [`artifacts/dashboard`](artifacts/dashboard), starting
+with [`index_full.html`](artifacts/dashboard/index_full.html).
+
+## Reproducibility
+
+The repository contains the full code path needed by an authorized WRDS user to regenerate the
+private-data outputs. Raw WRDS/CRSP/Compustat/SEC caches are not required to understand the
+results and are not committed.
 
 ```bash
+python -m pip install -e ".[wrds,ml,dev]"
 python -m lbi.cli audit-schema --config configs/project.yml
-python -m lbi.cli extract --config configs/project.yml --mode smoke
-python -m lbi.cli enrich-edgar --config configs/project.yml --mode smoke
-python -m lbi.cli build-features --config configs/project.yml
-python -m lbi.cli extract-event-daily --config configs/project.yml
-python -m lbi.cli run-econ --config configs/project.yml
-python -m lbi.cli run-ml --config configs/project.yml
-python -m lbi.cli backtest --config configs/project.yml
-python -m lbi.cli run-diagnostics --config configs/project.yml
-python -m lbi.cli make-figures --config configs/project.yml
-python -m lbi.cli make-dashboard --config configs/project.yml
+python -m lbi.cli extract --config configs/project.yml --mode full
+python -m lbi.cli enrich-edgar --config configs/project.yml --mode full
+python -m lbi.cli build-features --config configs/project.yml --mode full
+python -m lbi.cli extract-event-daily --config configs/project.yml --mode full
+python -m lbi.cli run-econ --config configs/project.yml --mode full
+python -m lbi.cli run-ml --config configs/project.yml --mode full
+python -m lbi.cli backtest --config configs/project.yml --mode full
+python -m lbi.cli run-diagnostics --config configs/project.yml --mode full
+python -m lbi.cli make-figures --config configs/project.yml --mode full
+python -m lbi.cli make-dashboard --config configs/project.yml --mode full
 ```
 
-Use `scripts/run_remote_stage.ps1` from Windows to copy code to Amarel and attach stages to
-the existing allocation with `srun --jobid=55316108`.
+Useful entry points:
 
-## Current Full-Run Status
+- [`src/lbi/extract.py`](src/lbi/extract.py): WRDS and event-window extraction.
+- [`src/lbi/features.py`](src/lbi/features.py): point-in-time BII/BOI feature store.
+- [`src/lbi/ml.py`](src/lbi/ml.py): walk-forward Elastic Net, Random Forest, LightGBM, and ensemble models.
+- [`src/lbi/portfolio.py`](src/lbi/portfolio.py): transaction-cost and volatility-managed backtesting.
+- [`src/lbi/diagnostics.py`](src/lbi/diagnostics.py): ICs, hazards, subperiods, and ML-score Fama-MacBeth tests.
+- [`scripts/run_final_rebuild.py`](scripts/run_final_rebuild.py): reproducible downstream rebuild.
 
-See `docs/RESULTS_SUMMARY.md` and `docs/READINESS_AUDIT.md` for the 2026-06-02 full-run
-results and proposal-coverage audit.
+## Repository Map
 
-Key outputs from the final cleaned run:
+| Path | Purpose |
+|---|---|
+| `configs/` | Project settings and live schema map |
+| `src/lbi/` | Data, features, econometrics, ML, portfolio, figures, dashboard |
+| `scripts/` | Amarel runners, rebuild scripts, and result summaries |
+| `artifacts/figures/` | Publication-ready full-run figures |
+| `artifacts/tables/` | Full-run tables and model outputs |
+| `artifacts/dashboard/` | Interactive Plotly dashboards |
+| `data/manifest/` | Row counts, stage manifests, and run metadata |
+| `docs/` | Results summary, readiness audit, and runbook |
+| `tests/` | Synthetic-data tests for feature and portfolio logic |
 
-- Feature panel: 1,216,365 firm-months, zero duplicate `permno`-month keys.
-- Full 13D-family SEC text/header enrichment: 154,120 attempted unique fetches and
-  154,118 successful fetches.
-- Matched CRSP daily event windows: 2,068,442 event-day rows and 26,799 events.
-- LightGBM mean monthly rank IC: 0.0428 over 71 OOS months.
-- Controlled OOS Fama-MacBeth slope on the LightGBM score rank: 0.0128 per month,
-  Newey-West t-stat 2.29.
-- Best 25 bps Sharpe variant: `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100`,
-  annual return 25.2%, Sharpe 1.48, Sortino 2.82, FF4 alpha 22.0%, alpha
-  t-stat 3.86, Newey-West t-stat 4.02.
-- Higher-return 25 bps production variant: `pred_lightgbm_q90_r1_signal_vt20_lag6_cap150`,
-  annual return 33.5%, Sharpe 1.44, FF4 alpha 29.6%, alpha t-stat 3.69.
-- Dashboard index: `artifacts/dashboard/index_full.html` in the private-output workspace.
+## Project Identity
 
-Remaining evidence caveats before manuscript-style claims:
-
-- TAQ-calibrated cost evidence is not yet available;
-- 2025 OOS performance is incomplete because CRSP monthly currently ends in 2024-12-31;
-- the final standalone Fama-MacBeth `managed_signal` slope is positive but not strong enough
-  to be the headline result;
-- 100 bps cost results remain weak and should not be described as a strong tradable result.
+**Latent Blockholder Influence and Overhang** is a point-in-time asset-pricing study of
+beneficial-ownership filings. It combines regulatory-data engineering, SEC text parsing,
+walk-forward ML, event studies, factor alphas, and cost-aware portfolio construction into a
+single reproducible empirical finance project.

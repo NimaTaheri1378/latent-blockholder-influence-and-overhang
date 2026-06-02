@@ -1,0 +1,6 @@
+family,features,mean_spearman_ic,se_nw,t_nw,months
+combined,"bii,boi,managed_signal",-0.00048407113850899825,0.0012018951528448196,-0.4027565444150669,287
+market_frictions,"me_musd,turnover,illiq_proxy",-0.0020248022834209603,0.006830015227055948,-0.2964564815902678,287
+holder_quality,"filer_success_score,pct_of_class_mean,pct_of_class_max",-0.003661353383343536,0.0013387934842280166,-2.734815657886749,287
+influence,"first_13d_flag,g_to_d_switch_flag,activism_text_score,accumulation_velocity",-0.005942394710069469,0.0012354944732667571,-4.8097299005775795,287
+overhang,"boi,reduction_flag,negative_amendment_count,near_threshold_exit_flag",-0.007748602654940239,0.0014067404082594736,-5.508196543900662,287

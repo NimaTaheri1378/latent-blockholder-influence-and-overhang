@@ -1,0 +1,13 @@
+signal,horizon_months,coef,se_nw,t_nw,months,avg_nobs,controls
+first_13d_flag,1,-0.005388621674419041,0.0026144697272544107,-2.061076331558029,287,4174.909407665506,"log_me_musd,turnover,illiq_proxy,bii,boi"
+g_to_d_switch_flag,1,0.23943598375489575,,,3,5037.333333333333,"log_me_musd,turnover,illiq_proxy,bii,boi"
+managed_signal,1,0.0038921215454390526,0.004312658813421465,0.9024877027893663,287,4174.909407665506,"log_me_musd,turnover,illiq_proxy,bii,boi"
+first_13d_flag,3,-0.014506796964911221,0.004403311789344715,-3.294519593187852,285,4119.287719298246,"log_me_musd,turnover,illiq_proxy,bii,boi"
+g_to_d_switch_flag,3,0.8821904223775106,,,2,4864.5,"log_me_musd,turnover,illiq_proxy,bii,boi"
+managed_signal,3,0.00542113284138466,0.005705020847182074,0.9502389187696594,285,4119.287719298246,"log_me_musd,turnover,illiq_proxy,bii,boi"
+first_13d_flag,6,-0.020215685923723834,0.007873356822154965,-2.5676069788731777,282,4037.3120567375886,"log_me_musd,turnover,illiq_proxy,bii,boi"
+g_to_d_switch_flag,6,1.7935899186972168,,,2,4751.0,"log_me_musd,turnover,illiq_proxy,bii,boi"
+managed_signal,6,0.0008410172126701291,0.009463350129152939,0.08887098133242252,282,4037.3120567375886,"log_me_musd,turnover,illiq_proxy,bii,boi"
+first_13d_flag,12,-0.024979928403556364,0.012966052528718963,-1.9265638750288452,276,3877.996376811594,"log_me_musd,turnover,illiq_proxy,bii,boi"
+g_to_d_switch_flag,12,-0.4264852365722567,,,2,4533.5,"log_me_musd,turnover,illiq_proxy,bii,boi"
+managed_signal,12,-0.012507023072295785,0.015681980674512385,-0.797541033360869,276,3877.996376811594,"log_me_musd,turnover,illiq_proxy,bii,boi"
