@@ -59,9 +59,13 @@ Key outputs from the final cleaned run:
   154,118 successful fetches.
 - Matched CRSP daily event windows: 2,068,442 event-day rows and 26,799 events.
 - LightGBM mean monthly rank IC: 0.0428 over 71 OOS months.
-- Best 25 bps strategy variant: `pred_ensemble_q90_r1_signal`, annual return 30.4%,
-  Sharpe 1.33, Sortino 2.34, FF4 alpha 26.4%, alpha t-stat 3.95, Newey-West
-  t-stat 4.14.
+- Controlled OOS Fama-MacBeth slope on the LightGBM score rank: 0.0128 per month,
+  Newey-West t-stat 2.29.
+- Best 25 bps Sharpe variant: `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100`,
+  annual return 25.2%, Sharpe 1.48, Sortino 2.82, FF4 alpha 22.0%, alpha
+  t-stat 3.86, Newey-West t-stat 4.02.
+- Higher-return 25 bps production variant: `pred_lightgbm_q90_r1_signal_vt20_lag6_cap150`,
+  annual return 33.5%, Sharpe 1.44, FF4 alpha 29.6%, alpha t-stat 3.69.
 - Dashboard index: `artifacts/dashboard/index_full.html` in the private-output workspace.
 
 Remaining evidence caveats before manuscript-style claims:
@@ -69,4 +73,5 @@ Remaining evidence caveats before manuscript-style claims:
 - TAQ-calibrated cost evidence is not yet available;
 - 2025 OOS performance is incomplete because CRSP monthly currently ends in 2024-12-31;
 - the final standalone Fama-MacBeth `managed_signal` slope is positive but not strong enough
-  to be the headline result.
+  to be the headline result;
+- 100 bps cost results remain weak and should not be described as a strong tradable result.

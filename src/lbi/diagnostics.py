@@ -4,6 +4,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
@@ -255,6 +256,112 @@ def _strategy_subperiods(cfg: ProjectConfig, mode: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _prepare_ml_score_panel(panel: pd.DataFrame, cfg: ProjectConfig, mode: str) -> pd.DataFrame:
+    pred_path = cfg.processed_dir / f"predictions_monthly_{mode}.parquet"
+    if not pred_path.exists():
+        return pd.DataFrame()
+    target = cfg.raw["models"]["target"]
+    preds = pd.read_parquet(pred_path)
+    controls = [c for c in ["bii", "boi", "managed_signal"] if c in panel.columns]
+    merge_cols = ["permno", "signal_month", *controls]
+    work = preds.merge(panel[merge_cols], on=["permno", "signal_month"], how="left")
+    if target not in work.columns:
+        return pd.DataFrame()
+    if "me_musd" in work.columns:
+        work["log_me_musd"] = np.log1p(pd.to_numeric(work["me_musd"], errors="coerce").clip(lower=0))
+    for col in [
+        *[c for c in ["pred_lightgbm", "pred_ensemble", "pred_elastic_net", "pred_random_forest"] if c in work.columns],
+        *controls,
+    ]:
+        work[f"{col}_rank"] = work.groupby("signal_month")[col].rank(pct=True)
+    return work
+
+
+def _monthly_cross_section_slopes(
+    work: pd.DataFrame,
+    *,
+    y_col: str,
+    x_cols: list[str],
+    min_obs: int,
+) -> pd.DataFrame:
+    rows = []
+    for month, sub in work.groupby("signal_month"):
+        data = (
+            sub[[y_col, *x_cols]]
+            .apply(pd.to_numeric, errors="coerce")
+            .replace([np.inf, -np.inf], np.nan)
+            .dropna()
+            .astype(float)
+        )
+        if len(data) < max(min_obs, len(x_cols) + 10):
+            continue
+        x = sm.add_constant(data[x_cols], has_constant="add")
+        try:
+            fit = sm.OLS(data[y_col].to_numpy(), x.to_numpy()).fit()
+        except Exception:
+            continue
+        names = ["const", *x_cols]
+        row = {"signal_month": month, "nobs": int(fit.nobs), "r2": float(fit.rsquared)}
+        for idx, name in enumerate(names):
+            row[name] = float(fit.params[idx])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _ml_score_fama_macbeth(panel: pd.DataFrame, cfg: ProjectConfig, mode: str) -> pd.DataFrame:
+    work = _prepare_ml_score_panel(panel, cfg, mode)
+    if work.empty:
+        return pd.DataFrame()
+    target = cfg.raw["models"]["target"]
+    base_controls = [
+        c
+        for c in ["log_me_musd", "turnover", "illiq_proxy", "bii_rank", "boi_rank"]
+        if c in work.columns and work[c].notna().any()
+    ]
+    rows = []
+    signal_terms = [
+        ("LightGBM", "pred_lightgbm_rank"),
+        ("Ensemble", "pred_ensemble_rank"),
+        ("Elastic Net", "pred_elastic_net_rank"),
+        ("Managed BII-BOI", "managed_signal_rank"),
+    ]
+    for model, signal in signal_terms:
+        if signal not in work.columns or work[signal].nunique(dropna=True) < 3:
+            continue
+        for spec_name, x_cols in [
+            ("score_only", [signal]),
+            ("controlled", [signal, *base_controls]),
+        ]:
+            slopes = _monthly_cross_section_slopes(
+                work,
+                y_col=target,
+                x_cols=x_cols,
+                min_obs=50 if mode == "smoke" else 100,
+            )
+            if slopes.empty:
+                continue
+            for term in ["const", *x_cols]:
+                if term not in slopes.columns:
+                    continue
+                coef, se, t = _nw_tstat(slopes[term])
+                rows.append(
+                    {
+                        "model": model,
+                        "spec": spec_name,
+                        "term": term,
+                        "is_score_term": term == signal,
+                        "coef": coef,
+                        "se_nw": se,
+                        "t_nw": t,
+                        "months": int(len(slopes)),
+                        "avg_nobs": float(slopes["nobs"].mean()),
+                        "avg_r2": float(slopes["r2"].mean()),
+                        "controls": ",".join([c for c in x_cols if c != signal]),
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
 def run_diagnostics(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
     ensure_tree(cfg)
     panel_path = cfg.processed_dir / f"features_monthly_{mode}.parquet"
@@ -270,6 +377,7 @@ def run_diagnostics(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
         "feature_ic": out_dir / f"feature_ic_{mode}.csv",
         "family_ablation": out_dir / f"family_ablation_{mode}.csv",
         "strategy_subperiods": out_dir / f"strategy_subperiods_{mode}.csv",
+        "ml_score_fama_macbeth": out_dir / f"ml_score_fama_macbeth_{mode}.csv",
     }
     tables = {
         "hazard_metrics": hazard_metrics,
@@ -277,6 +385,7 @@ def run_diagnostics(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
         "feature_ic": _feature_ic(panel, cfg),
         "family_ablation": _family_ablation(panel, cfg),
         "strategy_subperiods": _strategy_subperiods(cfg, mode),
+        "ml_score_fama_macbeth": _ml_score_fama_macbeth(panel, cfg, mode),
     }
     for name, df in tables.items():
         df.to_csv(outputs[name], index=False)
@@ -290,6 +399,11 @@ def run_diagnostics(cfg: ProjectConfig, mode: str = "smoke") -> dict[str, Any]:
             "hazard_metrics": hazard_metrics.to_dict(orient="records"),
             "top_feature_ic": tables["feature_ic"].head(10).to_dict(orient="records"),
             "family_ablation": tables["family_ablation"].to_dict(orient="records"),
+            "ml_score_fama_macbeth": tables["ml_score_fama_macbeth"]
+            .query("is_score_term == True")
+            .to_dict(orient="records")
+            if not tables["ml_score_fama_macbeth"].empty
+            else [],
             "mode": mode,
         },
     )

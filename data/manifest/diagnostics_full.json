@@ -1,6 +1,6 @@
 {
   "cols": 58,
-  "created_utc": "2026-06-02T18:31:54+00:00",
+  "created_utc": "2026-06-02T19:14:22+00:00",
   "family_ablation": [
     {
       "family": "combined",
@@ -67,6 +67,112 @@
       "train_n": 931002
     }
   ],
+  "ml_score_fama_macbeth": [
+    {
+      "avg_nobs": 3941.549295774648,
+      "avg_r2": 0.005274020938514554,
+      "coef": 0.01487913549780386,
+      "controls": "",
+      "is_score_term": true,
+      "model": "LightGBM",
+      "months": 71,
+      "se_nw": 0.0068833448743647885,
+      "spec": "score_only",
+      "t_nw": 2.161614123566189,
+      "term": "pred_lightgbm_rank"
+    },
+    {
+      "avg_nobs": 3916.112676056338,
+      "avg_r2": 0.019638266958667192,
+      "coef": 0.012800230699356777,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii_rank,boi_rank",
+      "is_score_term": true,
+      "model": "LightGBM",
+      "months": 71,
+      "se_nw": 0.005589886317644896,
+      "spec": "controlled",
+      "t_nw": 2.289891058956224,
+      "term": "pred_lightgbm_rank"
+    },
+    {
+      "avg_nobs": 3941.549295774648,
+      "avg_r2": 0.005195432617599976,
+      "coef": 0.012708573150588303,
+      "controls": "",
+      "is_score_term": true,
+      "model": "Ensemble",
+      "months": 71,
+      "se_nw": 0.007498309535957048,
+      "spec": "score_only",
+      "t_nw": 1.6948584330436343,
+      "term": "pred_ensemble_rank"
+    },
+    {
+      "avg_nobs": 3916.112676056338,
+      "avg_r2": 0.01937028418455092,
+      "coef": 0.011387346785920306,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii_rank,boi_rank",
+      "is_score_term": true,
+      "model": "Ensemble",
+      "months": 71,
+      "se_nw": 0.0056977527878036205,
+      "spec": "controlled",
+      "t_nw": 1.9985680688526186,
+      "term": "pred_ensemble_rank"
+    },
+    {
+      "avg_nobs": 3941.549295774648,
+      "avg_r2": 0.0050168306832488975,
+      "coef": 0.004373455407616282,
+      "controls": "",
+      "is_score_term": true,
+      "model": "Elastic Net",
+      "months": 71,
+      "se_nw": 0.008015122469465789,
+      "spec": "score_only",
+      "t_nw": 0.5456504781152489,
+      "term": "pred_elastic_net_rank"
+    },
+    {
+      "avg_nobs": 3916.112676056338,
+      "avg_r2": 0.022613355473017398,
+      "coef": 0.00487295445852037,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii_rank,boi_rank",
+      "is_score_term": true,
+      "model": "Elastic Net",
+      "months": 71,
+      "se_nw": 0.012584727081556323,
+      "spec": "controlled",
+      "t_nw": 0.3872117708187712,
+      "term": "pred_elastic_net_rank"
+    },
+    {
+      "avg_nobs": 3941.549295774648,
+      "avg_r2": 0.00044144761523934317,
+      "coef": 0.005292172133606552,
+      "controls": "",
+      "is_score_term": true,
+      "model": "Managed BII-BOI",
+      "months": 71,
+      "se_nw": 0.004133604008833326,
+      "spec": "score_only",
+      "t_nw": 1.2802803854209106,
+      "term": "managed_signal_rank"
+    },
+    {
+      "avg_nobs": 3916.112676056338,
+      "avg_r2": 0.0165120003614696,
+      "coef": 0.003948781734408964,
+      "controls": "log_me_musd,turnover,illiq_proxy,bii_rank,boi_rank",
+      "is_score_term": true,
+      "model": "Managed BII-BOI",
+      "months": 71,
+      "se_nw": 0.013445586149624253,
+      "spec": "controlled",
+      "t_nw": 0.2936860982084679,
+      "term": "managed_signal_rank"
+    }
+  ],
   "mode": "full",
   "name": "diagnostics",
   "outputs": {
@@ -74,6 +180,7 @@
     "feature_ic": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/feature_ic_full.csv",
     "hazard_coefficients": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/hazard_coefficients_full.csv",
     "hazard_metrics": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/hazard_metrics_full.csv",
+    "ml_score_fama_macbeth": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/ml_score_fama_macbeth_full.csv",
     "strategy_subperiods": "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/tables/strategy_subperiods_full.csv"
   },
   "rows": 1216365,

@@ -91,10 +91,18 @@ portfolio:
   one_way_cost_bps: [0, 25, 50, 100]
   max_weight_single_name: 0.02
   min_adv_musd: 1.0
+  vol_target_variants:
+    - name: "vt16_lag6_cap100"
+      target_ann_vol: 0.16
+      lookback_months: 6
+      max_exposure: 1.0
+    - name: "vt20_lag6_cap150"
+      target_ann_vol: 0.20
+      lookback_months: 6
+      max_exposure: 1.5
 
 outputs:
   manifest_dir: "data/manifest"
   figure_dir: "artifacts/figures"
   table_dir: "artifacts/tables"
   dashboard_dir: "artifacts/dashboard"
-

@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-06-02T18:32:41+00:00",
+  "created_utc": "2026-06-02T19:15:09+00:00",
   "mode": "full",
   "name": "figures",
   "outputs": [
@@ -8,10 +8,11 @@
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/ml_rank_ic_full.png",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/cost_frontier_full.png",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/alpha_frontier_full.png",
+    "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/ml_score_fama_macbeth_full.png",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/local_projections_full.png",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/family_ablation_full.png",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/figures/signal_deciles_full.png"
   ],
-  "rows": 8,
+  "rows": 9,
   "status": "pass"
 }

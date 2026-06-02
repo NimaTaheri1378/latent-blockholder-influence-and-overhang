@@ -202,6 +202,8 @@ def form_portfolios(
                 "cost_bps": cost_bps,
                 "cost_ret": cost,
                 "long_short_net": gross - cost,
+                "exposure_multiplier": 1.0,
+                "notional_turnover": turnover,
                 "n_long": len(long),
                 "n_short": len(short),
                 "rebalance_every": rebalance_every,
@@ -228,6 +230,73 @@ def form_portfolios(
             prev_long_weights = long_weight_map
             prev_short_weights = short_weight_map
     return pd.DataFrame(rows)
+
+
+def _vol_target_one_group(
+    sub: pd.DataFrame,
+    *,
+    name: str,
+    target_ann_vol: float,
+    lookback_months: int,
+    max_exposure: float,
+) -> pd.DataFrame:
+    out = sub.sort_values("signal_month").copy()
+    min_obs = min(lookback_months, 6)
+    realized = (
+        pd.to_numeric(out["long_short_gross"], errors="coerce")
+        .rolling(int(lookback_months), min_periods=min_obs)
+        .std(ddof=1)
+        .shift(1)
+        * np.sqrt(12.0)
+    )
+    exposure = (float(target_ann_vol) / realized).replace([np.inf, -np.inf], np.nan)
+    exposure = exposure.clip(lower=0.0, upper=float(max_exposure)).fillna(1.0)
+    previous_exposure = exposure.shift(1).fillna(1.0)
+    base_turnover = pd.to_numeric(out.get("turnover", 0.0), errors="coerce").fillna(0.0)
+    notional_turnover = exposure * base_turnover + (exposure - previous_exposure).abs()
+    cost_bps = pd.to_numeric(out["cost_bps"], errors="coerce").fillna(0.0)
+
+    out["long_ret"] = exposure * pd.to_numeric(out["long_ret"], errors="coerce")
+    out["short_ret"] = exposure * pd.to_numeric(out["short_ret"], errors="coerce")
+    out["long_short_gross"] = exposure * pd.to_numeric(out["long_short_gross"], errors="coerce")
+    out["cost_ret"] = notional_turnover * (cost_bps / 10000.0) * 2.0
+    out["long_short_net"] = out["long_short_gross"] - out["cost_ret"]
+    out["exposure_multiplier"] = exposure
+    out["notional_turnover"] = notional_turnover
+    out["vol_target_ann"] = float(target_ann_vol)
+    out["vol_lookback_months"] = int(lookback_months)
+    out["max_exposure_multiplier"] = float(max_exposure)
+    out["variant"] = out["variant"].astype(str) + f"_{name}"
+    return out
+
+
+def add_vol_target_variants(returns: pd.DataFrame, variants: list[dict] | None) -> pd.DataFrame:
+    if returns.empty or not variants:
+        return returns
+    group_cols = [
+        c
+        for c in ["variant", "signal", "long_quantile", "rebalance_every", "universe_filter", "weighting", "cost_bps"]
+        if c in returns.columns
+    ]
+    frames = [returns]
+    for spec in variants:
+        name = str(spec.get("name") or "vt")
+        target_ann_vol = float(spec.get("target_ann_vol", 0.16))
+        lookback_months = int(spec.get("lookback_months", 6))
+        max_exposure = float(spec.get("max_exposure", 1.0))
+        for _, sub in returns.groupby(group_cols):
+            if len(sub) < max(lookback_months + 1, 12):
+                continue
+            frames.append(
+                _vol_target_one_group(
+                    sub,
+                    name=name,
+                    target_ann_vol=target_ann_vol,
+                    lookback_months=lookback_months,
+                    max_exposure=max_exposure,
+                )
+            )
+    return pd.concat(frames, ignore_index=True, sort=False)
 
 
 def _prepare_ff_factors(ff: pd.DataFrame) -> pd.DataFrame:
@@ -327,6 +396,19 @@ def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") 
                 "mean_monthly": mean_m,
                 "nw_t": t,
                 "avg_turnover": sub["turnover"].mean(),
+                "avg_notional_turnover": sub["notional_turnover"].mean() if "notional_turnover" in sub else np.nan,
+                "avg_exposure_multiplier": sub["exposure_multiplier"].mean()
+                if "exposure_multiplier" in sub
+                else np.nan,
+                "vol_target_ann": sub["vol_target_ann"].dropna().iloc[0]
+                if "vol_target_ann" in sub and sub["vol_target_ann"].notna().any()
+                else np.nan,
+                "vol_lookback_months": sub["vol_lookback_months"].dropna().iloc[0]
+                if "vol_lookback_months" in sub and sub["vol_lookback_months"].notna().any()
+                else np.nan,
+                "max_exposure_multiplier": sub["max_exposure_multiplier"].dropna().iloc[0]
+                if "max_exposure_multiplier" in sub and sub["max_exposure_multiplier"].notna().any()
+                else np.nan,
                 "avg_n_long": sub["n_long"].mean(),
                 "avg_n_short": sub["n_short"].mean(),
                 "avg_max_name_weight": sub["max_name_weight"].mean() if "max_name_weight" in sub else np.nan,
@@ -414,6 +496,7 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
                                 result["variant"] = f"{signal}_{suffix}"
                                 frames.append(result)
     returns = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    returns = add_vol_target_variants(returns, cfg.raw["portfolio"].get("vol_target_variants"))
     summary = performance_summary(returns) if not returns.empty else pd.DataFrame()
     alpha = pd.DataFrame()
     ff_path = cfg.raw_dir / f"ff_monthly_{mode}.parquet"

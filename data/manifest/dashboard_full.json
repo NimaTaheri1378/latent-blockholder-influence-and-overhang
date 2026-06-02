@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-06-02T18:33:34+00:00",
+  "created_utc": "2026-06-02T19:16:05+00:00",
   "mode": "full",
   "name": "dashboard",
   "outputs": [
@@ -9,6 +9,7 @@
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/filing_flow_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/event_curve_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/ml_rank_ic_full.html",
+    "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/ml_score_fama_macbeth_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/fama_macbeth_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/local_projections_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/double_sorts_full.html",
@@ -16,6 +17,6 @@
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/hazard_models_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/index_full.html"
   ],
-  "rows": 12,
+  "rows": 13,
   "status": "pass"
 }

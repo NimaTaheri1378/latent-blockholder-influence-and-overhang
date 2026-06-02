@@ -50,12 +50,16 @@ Clean full-run facts:
 - Linked event match rate: 48.8%.
 - Matched CRSP daily event windows: 2,068,442 event-day rows, 26,799 events, 9,726 unique PERMNOs.
 - Fama-MacBeth `managed_signal`: coefficient 0.0045, Newey-West t-stat 1.03.
+- Controlled OOS Fama-MacBeth slope on LightGBM score rank: coefficient 0.0128, Newey-West t-stat 2.29, 71 months.
+- Controlled OOS Fama-MacBeth slope on ensemble score rank: coefficient 0.0114, Newey-West t-stat 2.00, 71 months.
 - Feature IC `managed_signal`: mean Spearman IC 0.0031, Newey-West t-stat 2.81.
 - OOS ML mean Spearman IC: LightGBM 0.0428, ensemble 0.0364, Elastic Net 0.0202.
-- Best gross strategy: `pred_ensemble_q90_r1_signal`, annual return 39.7%, Sharpe 1.73, Sortino 3.03, NW t-stat 5.39.
-- Best gross strategy FF4 alpha: 35.8%, alpha t-stat 5.32.
-- Best 25 bps strategy: `pred_ensemble_q90_r1_signal`, annual return 30.4%, Sharpe 1.33, Sortino 2.34, FF4 alpha 26.4%, alpha t-stat 3.95, NW t-stat 4.14.
-- Best 50 bps strategy: `pred_lightgbm_q90_r1_signal`, annual return 20.8%, Sharpe 0.92, FF4 alpha 15.8%, alpha t-stat 2.63, NW t-stat 3.11.
+- Best Sharpe gross strategy after ex-ante vol management: `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100`, annual return 33.0%, Sharpe 1.93, Sortino 3.70, FF4 alpha 29.8%, alpha t-stat 5.05, NW t-stat 5.06.
+- Higher-return gross production variant: `pred_lightgbm_q90_r1_signal_vt20_lag6_cap150`, annual return 44.0%, Sharpe 1.88, FF4 alpha 40.1%, alpha t-stat 4.82.
+- Best 25 bps Sharpe strategy: `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100`, annual return 25.2%, Sharpe 1.48, Sortino 2.82, FF4 alpha 22.0%, alpha t-stat 3.86, NW t-stat 4.02.
+- Higher-return 25 bps production variant: `pred_lightgbm_q90_r1_signal_vt20_lag6_cap150`, annual return 33.5%, Sharpe 1.44, FF4 alpha 29.6%, alpha t-stat 3.69.
+- Best 50 bps Sharpe strategy: `pred_ensemble_smooth3_q90_r1_signal_vt16_lag6_cap100`, annual return 17.4%, Sharpe 1.05, FF4 alpha 16.6%, alpha t-stat 2.17, NW t-stat 2.27.
+- 100 bps remains weak: best Sharpe 0.47 and alpha t-stat 0.96.
 - Best 25 bps average max single-name weight is below 0.5%, with roughly 309 effective names per side.
 - Hazard diagnostics: activation AUC 0.674, overhang-pressure proxy AUC 0.634.
 
@@ -63,15 +67,16 @@ Visual QA:
 
 - Opened and inspected `portfolio_cumulative_full.png`, `ml_rank_ic_full.png`,
   `signal_deciles_full.png`, `family_ablation_full.png`, `event_curve_full.png`,
-  `local_projections_full.png`, `alpha_frontier_full.png`, and the cleaned
-  `cost_frontier_full.png`.
-- Dashboard bundle has 12 full-run HTML pages, with index at
+  `local_projections_full.png`, `alpha_frontier_full.png`, `ml_score_fama_macbeth_full.png`,
+  and the cleaned `cost_frontier_full.png`.
+- Dashboard bundle has 13 full-run HTML pages, with index at
   `artifacts/dashboard/index_full.html`.
 
 Known blockers / forbidden claims:
 
 - Do not headline the final standalone Fama-MacBeth `managed_signal` slope; it is positive
-  but weak after strict text/header matching.
+  but weak after strict text/header matching. The stronger pricing evidence is the OOS ML
+  score slope and the cost-aware portfolio layer.
 - Do not claim a strong 13G-to-13D local-projection effect; the switch cells are too sparse.
 - Do not claim TAQ-calibrated costs. Current strategy evidence uses CRSP-derived liquidity
   proxies and explicit bps haircuts.
@@ -80,6 +85,6 @@ Known blockers / forbidden claims:
 Next useful action:
 
 1. Add SHAP or permutation importance for LightGBM after validating dependencies on Amarel.
-2. Build capacity and holding-period robustness around the 25 and 50 bps alpha frontier.
+2. Build capacity and holding-period robustness around the 25 and 50 bps vol-managed alpha frontier.
 3. Build a TAQ-calibrated cost appendix if raw TAQ access and storage budget are approved.
 4. Refresh CRSP monthly through 2025 when WRDS data coverage is available.

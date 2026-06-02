@@ -100,6 +100,8 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             .str.replace("lightgbm", "lgbm", regex=False)
             .str.replace("ensemble", "ens", regex=False)
             .str.replace("_smooth3", " s3", regex=False)
+            .str.replace("vt16_lag6_cap100", "VT16 cap1", regex=False)
+            .str.replace("vt20_lag6_cap150", "VT20 cap1.5", regex=False)
             .str.replace("_", " ", regex=False)
         )
         fig = px.line(
@@ -131,6 +133,8 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             .str.replace("lightgbm", "lgbm", regex=False)
             .str.replace("ensemble", "ens", regex=False)
             .str.replace("_smooth3", " s3", regex=False)
+            .str.replace("vt16_lag6_cap100", "VT16 cap1", regex=False)
+            .str.replace("vt20_lag6_cap150", "VT20 cap1.5", regex=False)
             .str.replace("_", " ", regex=False)
         )
         fig = px.line(
@@ -203,6 +207,24 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
         path = out_dir / f"ml_rank_ic_{mode}.html"
         fig.write_html(path)
         outputs.append(str(path))
+    score_fmb = _read_csv(cfg.table_dir / f"ml_score_fama_macbeth_{mode}.csv")
+    if not score_fmb.empty and {"model", "spec", "is_score_term", "t_nw"}.issubset(score_fmb.columns):
+        score = score_fmb[score_fmb["is_score_term"].astype(str).str.lower().eq("true")].copy()
+        if not score.empty:
+            score["label"] = score["model"] + " / " + score["spec"].str.replace("_", " ", regex=False)
+            fig = px.bar(
+                score.sort_values("t_nw", ascending=True),
+                x="t_nw",
+                y="label",
+                color="spec",
+                orientation="h",
+                title="OOS ML Score Fama-MacBeth t-Statistics",
+                labels={"t_nw": "Newey-West t-stat on monthly score slope", "label": "", "spec": "Spec"},
+                hover_data=["coef", "months", "avg_nobs", "avg_r2", "controls"],
+            )
+            path = out_dir / f"ml_score_fama_macbeth_{mode}.html"
+            fig.write_html(path)
+            outputs.append(str(path))
     fm = _read_csv(cfg.table_dir / f"fama_macbeth_{mode}.csv")
     if not fm.empty and {"term", "coef"}.issubset(fm.columns):
         fig = px.bar(

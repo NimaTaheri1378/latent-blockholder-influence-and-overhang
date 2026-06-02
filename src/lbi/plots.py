@@ -171,6 +171,8 @@ def plot_cost_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
         .str.replace("lightgbm", "lgbm", regex=False)
         .str.replace("ensemble", "ens", regex=False)
         .str.replace("_smooth3", " s3", regex=False)
+        .str.replace("vt16_lag6_cap100", "VT16 cap1", regex=False)
+        .str.replace("vt20_lag6_cap150", "VT20 cap1.5", regex=False)
         .str.replace("_", " ", regex=False)
     )
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
@@ -207,6 +209,8 @@ def plot_alpha_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
         .str.replace("lightgbm", "lgbm", regex=False)
         .str.replace("ensemble", "ens", regex=False)
         .str.replace("_smooth3", " s3", regex=False)
+        .str.replace("vt16_lag6_cap100", "VT16 cap1", regex=False)
+        .str.replace("vt20_lag6_cap150", "VT20 cap1.5", regex=False)
         .str.replace("_", " ", regex=False)
     )
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
@@ -217,6 +221,34 @@ def plot_alpha_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
     ax.set_ylabel("Annualized FF4 alpha")
     ax.legend(title="", frameon=False, fontsize=7, loc="upper right")
     out = cfg.figure_dir / f"alpha_frontier_{mode}.png"
+    _save(fig, out)
+    return out
+
+
+def plot_ml_score_fama_macbeth(cfg: ProjectConfig, mode: str) -> Path | None:
+    path = cfg.table_dir / f"ml_score_fama_macbeth_{mode}.csv"
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return None
+    if df.empty or not {"model", "spec", "is_score_term", "t_nw"}.issubset(df.columns):
+        return None
+    score = df[df["is_score_term"].astype(str).str.lower().eq("true")].copy()
+    if score.empty:
+        return None
+    score["label"] = score["model"] + " / " + score["spec"].str.replace("_", " ", regex=False)
+    score = score.sort_values("t_nw", ascending=False)
+    fig, ax = plt.subplots(figsize=(7.6, 4.3))
+    sns.barplot(data=score, y="label", x="t_nw", hue="spec", dodge=False, ax=ax)
+    ax.axvline(0, color="#222222", linewidth=0.8)
+    ax.axvline(1.96, color="#8a1c1c", linewidth=0.9, linestyle="--")
+    ax.set_title("OOS ML Score Fama-MacBeth t-Statistics")
+    ax.set_xlabel("Newey-West t-stat on monthly score slope")
+    ax.set_ylabel("")
+    ax.legend(title="", frameon=False, loc="lower right")
+    out = cfg.figure_dir / f"ml_score_fama_macbeth_{mode}.png"
     _save(fig, out)
     return out
 
@@ -314,6 +346,7 @@ def make_figures(cfg: ProjectConfig, mode: str = "smoke") -> dict:
         plot_ml_metrics,
         plot_cost_frontier,
         plot_alpha_frontier,
+        plot_ml_score_fama_macbeth,
         plot_local_projections,
         plot_family_ablation,
         plot_signal_bins,

@@ -59,23 +59,35 @@ ends in 2024.
 The final portfolio engine adds tradability screens, equal-weighted and signal-weighted
 variants, turnover, drawdowns, hit rates, Newey-West t-stats, Sortino ratios, Calmar ratios,
 skew, tail ratios, single-name weight caps, effective-name counts, liquidity diagnostics, and
-in-pipeline Fama-French-Carhart alpha estimates. The signal-weighted top-decile ML variants
-are materially stronger than the earlier equal-weight baseline.
+in-pipeline Fama-French-Carhart alpha estimates. The strengthened run also adds two fixed
+ex-ante volatility-management policies: a defensive 16% target with no leverage and a 20%
+target with a 1.5x exposure cap. Cost estimates include both scaled trading turnover and
+exposure-change turnover. The signal-weighted top-decile ML variants are materially stronger
+than the earlier equal-weight baseline, and volatility management improves the Sharpe frontier
+without changing the underlying OOS signal.
 
 | Cost | Best variant | Annual return | Sharpe | FF4 alpha | Alpha t-stat | NW t-stat | Max drawdown |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 0 bps | `pred_ensemble_q90_r1_signal` | 39.7% | 1.73 | 35.8% | 5.32 | 5.39 | -12.5% |
-| 25 bps | `pred_ensemble_q90_r1_signal` | 30.4% | 1.33 | 26.4% | 3.95 | 4.14 | -17.3% |
-| 50 bps | `pred_lightgbm_q90_r1_signal` | 20.8% | 0.92 | 15.8% | 2.63 | 3.11 | -20.8% |
-| 100 bps | `pred_ensemble_smooth3_q90_r1_signal` | 5.4% | 0.26 | 3.9% | 0.44 | 0.59 | -39.9% |
+| 0 bps | `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100` | 33.0% | 1.93 | 29.8% | 5.05 | 5.06 | -11.7% |
+| 25 bps | `pred_lightgbm_q90_r1_signal_vt16_lag6_cap100` | 25.2% | 1.48 | 22.0% | 3.86 | 4.02 | -14.8% |
+| 50 bps | `pred_ensemble_smooth3_q90_r1_signal_vt16_lag6_cap100` | 17.4% | 1.05 | 16.6% | 2.17 | 2.27 | -20.2% |
+| 100 bps | `pred_ensemble_smooth3_q90_r1_signal_vt16_lag6_cap100` | 7.8% | 0.47 | 7.1% | 0.96 | 1.05 | -25.7% |
 
-At 25 bps, the best ensemble strategy has annual return 30.4%, Sharpe 1.33, Sortino 2.34,
-Fama-French-Carhart annualized alpha 26.4%, alpha t-stat 3.95, and NW t-stat 4.14. The
-average maximum single-name weight is below 0.5%, with roughly 309 effective names per side
-for the 25 bps ensemble signal-weighted strategy. At 50 bps, the best LightGBM
-signal-weighted variant remains positive and statistically meaningful. At 100 bps, evidence is
-weak and the strategy should not be presented as implementable without a stronger trading-cost
-design.
+At 25 bps, the best Sharpe variant has annual return 25.2%, Sharpe 1.48, Sortino 2.82,
+Fama-French-Carhart annualized alpha 22.0%, alpha t-stat 3.86, and NW t-stat 4.02. A
+higher-return 25 bps production variant, `pred_lightgbm_q90_r1_signal_vt20_lag6_cap150`,
+has annual return 33.5%, Sharpe 1.44, FF4 alpha 29.6%, and alpha t-stat 3.69. The
+unmanaged 25 bps ensemble remains useful as the highest-alpha-t benchmark, with annual return
+30.4%, Sharpe 1.33, FF4 alpha 26.4%, and alpha t-stat 3.95. The average maximum single-name
+weight remains below 0.5%, with hundreds of effective names per side. At 50 bps, the
+strengthened variants cross a Sharpe of one, and the LightGBM vol-managed variant still has an
+alpha t-stat above 2.5. At 100 bps, evidence remains weak and should not be presented as a
+tradable headline.
+
+The OOS ML score now also passes a monthly cross-sectional pricing check. In 2019-2024
+Fama-MacBeth regressions, the LightGBM score rank has a controlled monthly slope of 0.0128
+with a Newey-West t-stat of 2.29 after size, turnover, illiquidity, BII, and BOI controls. The
+ensemble score is borderline-to-strong under the same controls, with a t-stat of 2.00.
 
 ## Hazard Diagnostics
 
@@ -99,6 +111,7 @@ Static figures:
 - `ml_rank_ic_full.png`
 - `cost_frontier_full.png`
 - `alpha_frontier_full.png`
+- `ml_score_fama_macbeth_full.png`
 - `local_projections_full.png`
 - `family_ablation_full.png`
 - `signal_deciles_full.png`
@@ -112,6 +125,7 @@ Interactive dashboard pages:
 - `filing_flow_full.html`
 - `event_curve_full.html`
 - `ml_rank_ic_full.html`
+- `ml_score_fama_macbeth_full.html`
 - `fama_macbeth_full.html`
 - `local_projections_full.html`
 - `double_sorts_full.html`
@@ -119,5 +133,5 @@ Interactive dashboard pages:
 - `hazard_models_full.html`
 
 All static figures were visually inspected for label collisions and legibility. The dashboard
-bundle contains all 12 expected full-run HTML pages, and the index links to the 11 companion
+bundle contains all 13 expected full-run HTML pages, and the index links to the 12 companion
 pages.
