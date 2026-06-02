@@ -58,20 +58,24 @@ ends in 2024.
 
 The final portfolio engine adds tradability screens, equal-weighted and signal-weighted
 variants, turnover, drawdowns, hit rates, Newey-West t-stats, Sortino ratios, Calmar ratios,
-skew, and tail ratios. The signal-weighted top-decile ML variants are materially stronger
-than the earlier equal-weight baseline.
+skew, tail ratios, single-name weight caps, effective-name counts, liquidity diagnostics, and
+in-pipeline Fama-French-Carhart alpha estimates. The signal-weighted top-decile ML variants
+are materially stronger than the earlier equal-weight baseline.
 
-| Cost | Best variant | Annual return | Sharpe | Sortino | Calmar | NW t-stat | Max drawdown | Hit rate |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 0 bps | `pred_ensemble_q90_r1_signal` | 39.7% | 1.73 | 3.03 | 3.18 | 5.39 | -12.5% | 71.8% |
-| 25 bps | `pred_ensemble_q90_r1_signal` | 30.4% | 1.33 | 2.34 | 1.76 | 4.14 | -17.3% | 66.2% |
-| 50 bps | `pred_lightgbm_q90_r1_signal` | 20.8% | 0.92 | 1.49 | 1.00 | 3.11 | -20.8% | 59.2% |
-| 100 bps | `pred_ensemble_smooth3_q90_r1_signal` | 5.4% | 0.26 | 0.32 | 0.14 | 0.59 | -39.9% | 57.7% |
+| Cost | Best variant | Annual return | Sharpe | FF4 alpha | Alpha t-stat | NW t-stat | Max drawdown |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 bps | `pred_ensemble_q90_r1_signal` | 39.7% | 1.73 | 35.8% | 5.32 | 5.39 | -12.5% |
+| 25 bps | `pred_ensemble_q90_r1_signal` | 30.4% | 1.33 | 26.4% | 3.95 | 4.14 | -17.3% |
+| 50 bps | `pred_lightgbm_q90_r1_signal` | 20.8% | 0.92 | 15.8% | 2.63 | 3.11 | -20.8% |
+| 100 bps | `pred_ensemble_smooth3_q90_r1_signal` | 5.4% | 0.26 | 3.9% | 0.44 | 0.59 | -39.9% |
 
 At 25 bps, the best ensemble strategy has annual return 30.4%, Sharpe 1.33, Sortino 2.34,
-and NW t-stat 4.14. At 50 bps, the best LightGBM signal-weighted variant remains positive
-and statistically meaningful. At 100 bps, evidence is weak and the strategy should not be
-presented as implementable without a stronger trading-cost design.
+Fama-French-Carhart annualized alpha 26.4%, alpha t-stat 3.95, and NW t-stat 4.14. The
+average maximum single-name weight is below 0.5%, with roughly 309 effective names per side
+for the 25 bps ensemble signal-weighted strategy. At 50 bps, the best LightGBM
+signal-weighted variant remains positive and statistically meaningful. At 100 bps, evidence is
+weak and the strategy should not be presented as implementable without a stronger trading-cost
+design.
 
 ## Hazard Diagnostics
 
@@ -94,6 +98,7 @@ Static figures:
 - `portfolio_cumulative_full.png`
 - `ml_rank_ic_full.png`
 - `cost_frontier_full.png`
+- `alpha_frontier_full.png`
 - `local_projections_full.png`
 - `family_ablation_full.png`
 - `signal_deciles_full.png`
@@ -103,6 +108,7 @@ Interactive dashboard pages:
 - `index_full.html`
 - `portfolio_full.html`
 - `cost_frontier_full.html`
+- `alpha_frontier_full.html`
 - `filing_flow_full.html`
 - `event_curve_full.html`
 - `ml_rank_ic_full.html`
@@ -113,5 +119,5 @@ Interactive dashboard pages:
 - `hazard_models_full.html`
 
 All static figures were visually inspected for label collisions and legibility. The dashboard
-bundle contains all 11 expected full-run HTML pages, and the index links to the 10 companion
+bundle contains all 12 expected full-run HTML pages, and the index links to the 11 companion
 pages.

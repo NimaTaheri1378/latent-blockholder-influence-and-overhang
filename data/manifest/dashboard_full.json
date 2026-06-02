@@ -1,10 +1,11 @@
 {
-  "created_utc": "2026-06-02T13:09:12+00:00",
+  "created_utc": "2026-06-02T18:33:34+00:00",
   "mode": "full",
   "name": "dashboard",
   "outputs": [
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/portfolio_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/cost_frontier_full.html",
+    "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/alpha_frontier_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/filing_flow_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/event_curve_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/ml_rank_ic_full.html",
@@ -15,6 +16,6 @@
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/hazard_models_full.html",
     "/scratch/nt612/Github/Latent Blockholder Influence and Overhang/artifacts/dashboard/index_full.html"
   ],
-  "rows": 11,
+  "rows": 12,
   "status": "pass"
 }

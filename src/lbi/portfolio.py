@@ -41,7 +41,41 @@ def _month_filter(sub: pd.DataFrame, universe_filter: str) -> pd.DataFrame:
     return sub[mask].copy()
 
 
-def _leg_weights(leg: pd.DataFrame, signal: str, weighting: str, side: str) -> pd.Series:
+def _cap_weights(raw: pd.Series, max_weight: float | None) -> pd.Series:
+    raw = pd.to_numeric(raw, errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0.0).clip(lower=0)
+    if raw.sum() <= 0:
+        raw = pd.Series(1.0, index=raw.index)
+    weights = raw / raw.sum()
+    if not max_weight or max_weight <= 0 or weights.empty:
+        return weights
+    cap = max(float(max_weight), 1.0 / len(weights))
+    fixed = pd.Series(False, index=weights.index)
+    base = raw.copy()
+    for _ in range(len(weights) + 1):
+        over = weights.gt(cap) & ~fixed
+        if not over.any():
+            break
+        fixed |= over
+        remaining = ~fixed
+        weights.loc[fixed] = cap
+        remainder = 1.0 - float(weights.loc[fixed].sum())
+        if not remaining.any() or remainder <= 0:
+            break
+        rem_base = base.loc[remaining]
+        if rem_base.sum() <= 0:
+            weights.loc[remaining] = remainder / int(remaining.sum())
+        else:
+            weights.loc[remaining] = remainder * rem_base / rem_base.sum()
+    return weights / weights.sum()
+
+
+def _leg_weights(
+    leg: pd.DataFrame,
+    signal: str,
+    weighting: str,
+    side: str,
+    max_weight: float | None = None,
+) -> pd.Series:
     if leg.empty:
         return pd.Series(dtype=float)
     if weighting == "value" and "me_musd" in leg.columns and leg["me_musd"].notna().any():
@@ -54,7 +88,13 @@ def _leg_weights(leg: pd.DataFrame, signal: str, weighting: str, side: str) -> p
         raw = raw - raw.min() + 0.05
     else:
         raw = pd.Series(1.0, index=leg.index)
-    raw = pd.to_numeric(raw, errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    return _cap_weights(raw, max_weight)
+
+
+def _held_weights(leg: pd.DataFrame, previous: dict[int, float]) -> pd.Series:
+    if leg.empty:
+        return pd.Series(dtype=float)
+    raw = leg["permno"].astype(int).map(previous).fillna(0.0).astype(float)
     if raw.sum() <= 0:
         raw = pd.Series(1.0, index=leg.index)
     return raw / raw.sum()
@@ -68,6 +108,24 @@ def _weighted_return(leg: pd.DataFrame, ret_col: str, weights: pd.Series) -> flo
     w = weights[valid]
     w = w / w.sum()
     return float((aligned[valid] * w).sum())
+
+
+def _weighted_col(leg: pd.DataFrame, col: str, weights: pd.Series) -> float:
+    if col not in leg.columns or leg.empty:
+        return np.nan
+    values = pd.to_numeric(leg[col], errors="coerce")
+    valid = values.notna() & weights.notna()
+    if not valid.any():
+        return np.nan
+    w = weights[valid]
+    w = w / w.sum()
+    return float((values[valid] * w).sum())
+
+
+def _effective_names(weights: pd.Series) -> float:
+    w = pd.to_numeric(weights, errors="coerce").dropna()
+    denom = float((w**2).sum())
+    return float(1.0 / denom) if denom > 0 else np.nan
 
 
 def _weight_map(leg: pd.DataFrame, weights: pd.Series) -> dict[int, float]:
@@ -90,34 +148,37 @@ def form_portfolios(
     rebalance_every: int = 1,
     universe_filter: str = "all",
     weighting: str = "equal",
+    max_weight_single_name: float | None = None,
 ) -> pd.DataFrame:
     work = df.dropna(subset=["signal_month", signal, ret_col]).copy()
+    if {"prc_abs", "vol"}.issubset(work.columns):
+        work["monthly_dollar_volume_musd"] = (
+            pd.to_numeric(work["prc_abs"], errors="coerce").abs()
+            * pd.to_numeric(work["vol"], errors="coerce")
+            / 1_000_000.0
+        )
     rows = []
     prev_long_weights: dict[int, float] = {}
     prev_short_weights: dict[int, float] = {}
-    active_long: set[int] = set()
-    active_short: set[int] = set()
     for idx, (month, sub) in enumerate(work.groupby("signal_month")):
         sub = _month_filter(sub, universe_filter)
         if len(sub) < 50 or sub[signal].nunique() < 10:
             continue
-        should_rebalance = idx % rebalance_every == 0 or not active_long or not active_short
+        should_rebalance = idx % rebalance_every == 0 or not prev_long_weights or not prev_short_weights
         if should_rebalance:
             low = sub[signal].quantile(short_q)
             high = sub[signal].quantile(long_q)
             long = sub[sub[signal] >= high]
             short = sub[sub[signal] <= low]
-            active_long = set(long["permno"].astype(int))
-            active_short = set(short["permno"].astype(int))
+            long_weights = _leg_weights(long, signal, weighting, "long", max_weight_single_name)
+            short_weights = _leg_weights(short, signal, weighting, "short", max_weight_single_name)
         else:
-            long = sub[sub["permno"].astype(int).isin(active_long)]
-            short = sub[sub["permno"].astype(int).isin(active_short)]
+            long = sub[sub["permno"].astype(int).isin(prev_long_weights)]
+            short = sub[sub["permno"].astype(int).isin(prev_short_weights)]
+            long_weights = _held_weights(long, prev_long_weights)
+            short_weights = _held_weights(short, prev_short_weights)
         if long.empty or short.empty:
             continue
-        long_set = set(long["permno"].astype(int))
-        short_set = set(short["permno"].astype(int))
-        long_weights = _leg_weights(long, signal, weighting, "long")
-        short_weights = _leg_weights(short, signal, weighting, "short")
         long_weight_map = _weight_map(long, long_weights)
         short_weight_map = _weight_map(short, short_weights)
         if should_rebalance:
@@ -148,11 +209,80 @@ def form_portfolios(
                 "long_quantile": long_q,
                 "universe_filter": universe_filter,
                 "weighting": weighting,
+                "max_weight_single_name": max_weight_single_name,
+                "max_name_weight": max(
+                    float(long_weights.max()) if len(long_weights) else np.nan,
+                    float(short_weights.max()) if len(short_weights) else np.nan,
+                ),
+                "long_effective_names": _effective_names(long_weights),
+                "short_effective_names": _effective_names(short_weights),
+                "long_signal_weighted": _weighted_col(long, signal, long_weights),
+                "short_signal_weighted": _weighted_col(short, signal, short_weights),
+                "long_me_musd_weighted": _weighted_col(long, "me_musd", long_weights),
+                "short_me_musd_weighted": _weighted_col(short, "me_musd", short_weights),
+                "long_monthly_dollar_volume_musd": _weighted_col(long, "monthly_dollar_volume_musd", long_weights),
+                "short_monthly_dollar_volume_musd": _weighted_col(short, "monthly_dollar_volume_musd", short_weights),
             }
         )
         if should_rebalance:
             prev_long_weights = long_weight_map
             prev_short_weights = short_weight_map
+    return pd.DataFrame(rows)
+
+
+def _prepare_ff_factors(ff: pd.DataFrame) -> pd.DataFrame:
+    if ff.empty:
+        return pd.DataFrame()
+    out = ff.copy()
+    date_col = "date" if "date" in out.columns else "signal_month"
+    out["signal_month"] = pd.to_datetime(out[date_col], errors="coerce").dt.to_period("M").dt.to_timestamp("M")
+    for col in ["mktrf", "smb", "hml", "umd", "rf"]:
+        if col in out.columns:
+            out[col] = pd.to_numeric(out[col], errors="coerce")
+            if out[col].abs().median() > 1:
+                out[col] = out[col] / 100.0
+    return out.dropna(subset=["signal_month"])
+
+
+def factor_alpha_summary(returns: pd.DataFrame, ff: pd.DataFrame, ret_col: str = "long_short_net") -> pd.DataFrame:
+    ff = _prepare_ff_factors(ff)
+    factors = [c for c in ["mktrf", "smb", "hml", "umd"] if c in ff.columns]
+    if returns.empty or ff.empty or not factors:
+        return pd.DataFrame()
+    import statsmodels.api as sm
+
+    work = returns.copy()
+    work["signal_month"] = pd.to_datetime(work["signal_month"], errors="coerce").dt.to_period("M").dt.to_timestamp("M")
+    group_cols = [
+        c
+        for c in ["variant", "signal", "long_quantile", "rebalance_every", "universe_filter", "weighting", "cost_bps"]
+        if c in work.columns
+    ]
+    merged = work.merge(ff[["signal_month", *factors]], on="signal_month", how="left")
+    rows = []
+    for keys, sub in merged.groupby(group_cols):
+        if not isinstance(keys, tuple):
+            keys = (keys,)
+        key_payload = dict(zip(group_cols, keys))
+        data = sub[[ret_col, *factors]].apply(pd.to_numeric, errors="coerce").dropna().astype(float)
+        if len(data) < max(24, len(factors) + 12):
+            continue
+        x = sm.add_constant(data[factors], has_constant="add")
+        try:
+            fit = sm.OLS(data[ret_col], x).fit(cov_type="HAC", cov_kwds={"maxlags": 6})
+        except Exception:
+            continue
+        rows.append(
+            {
+                **key_payload,
+                "alpha_monthly": float(fit.params.get("const", np.nan)),
+                "alpha_ann": float(fit.params.get("const", np.nan) * 12.0),
+                "alpha_t_nw": float(fit.tvalues.get("const", np.nan)),
+                "factor_r2": float(fit.rsquared),
+                "alpha_months": int(len(data)),
+                **{f"{factor}_beta": float(fit.params.get(factor, np.nan)) for factor in factors},
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -197,6 +327,21 @@ def performance_summary(returns: pd.DataFrame, ret_col: str = "long_short_net") 
                 "mean_monthly": mean_m,
                 "nw_t": t,
                 "avg_turnover": sub["turnover"].mean(),
+                "avg_n_long": sub["n_long"].mean(),
+                "avg_n_short": sub["n_short"].mean(),
+                "avg_max_name_weight": sub["max_name_weight"].mean() if "max_name_weight" in sub else np.nan,
+                "avg_long_effective_names": sub["long_effective_names"].mean()
+                if "long_effective_names" in sub
+                else np.nan,
+                "avg_short_effective_names": sub["short_effective_names"].mean()
+                if "short_effective_names" in sub
+                else np.nan,
+                "avg_long_monthly_dollar_volume_musd": sub["long_monthly_dollar_volume_musd"].mean()
+                if "long_monthly_dollar_volume_musd" in sub
+                else np.nan,
+                "avg_short_monthly_dollar_volume_musd": sub["short_monthly_dollar_volume_musd"].mean()
+                if "short_monthly_dollar_volume_musd" in sub
+                else np.nan,
             }
         )
     return pd.DataFrame(rows)
@@ -241,14 +386,13 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
     ]
     if not signal_candidates:
         signal_candidates = [_signal_column(data)]
+    max_weight_single_name = float(cfg.raw["portfolio"].get("max_weight_single_name", 0.02))
     for cost in cfg.raw["portfolio"]["one_way_cost_bps"]:
         for signal in signal_candidates:
             for long_q in [0.8, 0.9]:
                 for rebalance_every in [1, 3]:
                     for universe_filter in ["all", "tradable"]:
                         for weighting in ["equal", "value", "signal"]:
-                            if weighting != "equal" and rebalance_every != 1:
-                                continue
                             result = form_portfolios(
                                 data,
                                 signal=signal,
@@ -259,6 +403,7 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
                                 rebalance_every=rebalance_every,
                                 universe_filter=universe_filter,
                                 weighting=weighting,
+                                max_weight_single_name=max_weight_single_name,
                             )
                             if not result.empty:
                                 suffix = f"q{int(long_q * 100)}_r{rebalance_every}"
@@ -270,11 +415,24 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
                                 frames.append(result)
     returns = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     summary = performance_summary(returns) if not returns.empty else pd.DataFrame()
+    alpha = pd.DataFrame()
+    ff_path = cfg.raw_dir / f"ff_monthly_{mode}.parquet"
+    if ff_path.exists() and not returns.empty:
+        alpha = factor_alpha_summary(returns, pd.read_parquet(ff_path))
+        if not alpha.empty and not summary.empty:
+            merge_cols = [
+                c
+                for c in ["variant", "signal", "long_quantile", "rebalance_every", "universe_filter", "weighting", "cost_bps"]
+                if c in summary.columns and c in alpha.columns
+            ]
+            summary = summary.merge(alpha, on=merge_cols, how="left")
     returns_path = cfg.processed_dir / f"portfolio_returns_{mode}.parquet"
     summary_path = cfg.table_dir / f"portfolio_summary_{mode}.csv"
+    alpha_path = cfg.table_dir / f"portfolio_factor_alpha_{mode}.csv"
     write_parquet(returns, returns_path)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(summary_path, index=False)
+    alpha.to_csv(alpha_path, index=False)
     best_by_cost = []
     if not summary.empty:
         for _, sub in summary.groupby("cost_bps"):
@@ -289,6 +447,7 @@ def run_backtest(cfg: ProjectConfig, mode: str = "smoke", force: bool = False) -
             "signal_candidates": signal_candidates,
             "ret_col": ret_col,
             "summary_path": str(summary_path),
+            "alpha_path": str(alpha_path),
             "best_by_cost": best_by_cost,
             "mode": mode,
         },

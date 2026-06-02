@@ -185,6 +185,42 @@ def plot_cost_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
     return out
 
 
+def plot_alpha_frontier(cfg: ProjectConfig, mode: str) -> Path | None:
+    path = cfg.table_dir / f"portfolio_summary_{mode}.csv"
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return None
+    needed = {"variant", "cost_bps", "alpha_ann", "alpha_t_nw"}
+    if df.empty or not needed.issubset(df.columns):
+        return None
+    top_variants = df.sort_values("alpha_t_nw", ascending=False).groupby("cost_bps").head(1)["variant"].drop_duplicates()
+    frontier = df[df["variant"].isin(top_variants)].sort_values(["variant", "cost_bps"])
+    if frontier.empty:
+        return None
+    frontier["display_variant"] = (
+        frontier["variant"]
+        .str.replace("pred_", "", regex=False)
+        .str.replace("elastic_net", "enet", regex=False)
+        .str.replace("lightgbm", "lgbm", regex=False)
+        .str.replace("ensemble", "ens", regex=False)
+        .str.replace("_smooth3", " s3", regex=False)
+        .str.replace("_", " ", regex=False)
+    )
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    sns.lineplot(data=frontier, x="cost_bps", y="alpha_ann", hue="display_variant", marker="o", ax=ax)
+    ax.axhline(0, color="#222222", linewidth=0.8)
+    ax.set_title("Factor-Adjusted Alpha Frontier")
+    ax.set_xlabel("One-way cost (bps)")
+    ax.set_ylabel("Annualized FF4 alpha")
+    ax.legend(title="", frameon=False, fontsize=7, loc="upper right")
+    out = cfg.figure_dir / f"alpha_frontier_{mode}.png"
+    _save(fig, out)
+    return out
+
+
 def plot_local_projections(cfg: ProjectConfig, mode: str) -> Path | None:
     path = cfg.table_dir / f"local_projections_{mode}.csv"
     if not path.exists():
@@ -277,6 +313,7 @@ def make_figures(cfg: ProjectConfig, mode: str = "smoke") -> dict:
         plot_portfolio,
         plot_ml_metrics,
         plot_cost_frontier,
+        plot_alpha_frontier,
         plot_local_projections,
         plot_family_ablation,
         plot_signal_bins,

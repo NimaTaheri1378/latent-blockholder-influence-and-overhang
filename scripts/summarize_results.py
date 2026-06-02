@@ -12,11 +12,16 @@ def main() -> None:
         "sharpe",
         "sortino",
         "calmar",
+        "alpha_ann",
+        "alpha_t_nw",
         "nw_t",
         "max_drawdown",
         "hit_rate",
         "tail_ratio",
         "avg_turnover",
+        "avg_max_name_weight",
+        "avg_long_effective_names",
+        "avg_short_effective_names",
     ]
     cols = [c for c in cols if c in df.columns]
     for cost in [0.0, 25.0, 50.0, 100.0]:

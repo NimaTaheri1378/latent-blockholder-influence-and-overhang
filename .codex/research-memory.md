@@ -53,16 +53,19 @@ Clean full-run facts:
 - Feature IC `managed_signal`: mean Spearman IC 0.0031, Newey-West t-stat 2.81.
 - OOS ML mean Spearman IC: LightGBM 0.0428, ensemble 0.0364, Elastic Net 0.0202.
 - Best gross strategy: `pred_ensemble_q90_r1_signal`, annual return 39.7%, Sharpe 1.73, Sortino 3.03, NW t-stat 5.39.
-- Best 25 bps strategy: `pred_ensemble_q90_r1_signal`, annual return 30.4%, Sharpe 1.33, Sortino 2.34, NW t-stat 4.14.
-- Best 50 bps strategy: `pred_lightgbm_q90_r1_signal`, annual return 20.8%, Sharpe 0.92, NW t-stat 3.11.
+- Best gross strategy FF4 alpha: 35.8%, alpha t-stat 5.32.
+- Best 25 bps strategy: `pred_ensemble_q90_r1_signal`, annual return 30.4%, Sharpe 1.33, Sortino 2.34, FF4 alpha 26.4%, alpha t-stat 3.95, NW t-stat 4.14.
+- Best 50 bps strategy: `pred_lightgbm_q90_r1_signal`, annual return 20.8%, Sharpe 0.92, FF4 alpha 15.8%, alpha t-stat 2.63, NW t-stat 3.11.
+- Best 25 bps average max single-name weight is below 0.5%, with roughly 309 effective names per side.
 - Hazard diagnostics: activation AUC 0.674, overhang-pressure proxy AUC 0.634.
 
 Visual QA:
 
 - Opened and inspected `portfolio_cumulative_full.png`, `ml_rank_ic_full.png`,
   `signal_deciles_full.png`, `family_ablation_full.png`, `event_curve_full.png`,
-  `local_projections_full.png`, and the cleaned `cost_frontier_full.png`.
-- Dashboard bundle has 11 full-run HTML pages, with index at
+  `local_projections_full.png`, `alpha_frontier_full.png`, and the cleaned
+  `cost_frontier_full.png`.
+- Dashboard bundle has 12 full-run HTML pages, with index at
   `artifacts/dashboard/index_full.html`.
 
 Known blockers / forbidden claims:
@@ -77,5 +80,6 @@ Known blockers / forbidden claims:
 Next useful action:
 
 1. Add SHAP or permutation importance for LightGBM after validating dependencies on Amarel.
-2. Build a TAQ-calibrated cost appendix if raw TAQ access and storage budget are approved.
-3. Refresh CRSP monthly through 2025 when WRDS data coverage is available.
+2. Build capacity and holding-period robustness around the 25 and 50 bps alpha frontier.
+3. Build a TAQ-calibrated cost appendix if raw TAQ access and storage budget are approved.
+4. Refresh CRSP monthly through 2025 when WRDS data coverage is available.

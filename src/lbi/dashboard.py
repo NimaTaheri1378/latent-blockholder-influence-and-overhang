@@ -110,9 +110,44 @@ def make_dashboard(cfg: ProjectConfig, mode: str = "smoke") -> dict:
             markers=True,
             title="Transaction-Cost Sharpe Frontier",
             labels={"cost_bps": "One-way cost (bps)", "sharpe": "Annualized Sharpe"},
-            hover_data=["ann_return", "ann_vol", "nw_t", "avg_turnover"],
+            hover_data=[
+                c
+                for c in ["ann_return", "ann_vol", "nw_t", "alpha_ann", "alpha_t_nw", "avg_turnover", "avg_max_name_weight"]
+                if c in frontier.columns
+            ],
         )
         path = out_dir / f"cost_frontier_{mode}.html"
+        fig.write_html(path)
+        outputs.append(str(path))
+    if not summary.empty and {"cost_bps", "alpha_ann", "alpha_t_nw", "variant"}.issubset(summary.columns):
+        alpha_variants = (
+            summary.sort_values("alpha_t_nw", ascending=False).groupby("cost_bps").head(1)["variant"].drop_duplicates()
+        )
+        alpha_frontier = summary[summary["variant"].isin(alpha_variants)].copy()
+        alpha_frontier["display_variant"] = (
+            alpha_frontier["variant"]
+            .str.replace("pred_", "", regex=False)
+            .str.replace("elastic_net", "enet", regex=False)
+            .str.replace("lightgbm", "lgbm", regex=False)
+            .str.replace("ensemble", "ens", regex=False)
+            .str.replace("_smooth3", " s3", regex=False)
+            .str.replace("_", " ", regex=False)
+        )
+        fig = px.line(
+            alpha_frontier.sort_values(["variant", "cost_bps"]),
+            x="cost_bps",
+            y="alpha_ann",
+            color="display_variant",
+            markers=True,
+            title="Factor-Adjusted Alpha Frontier",
+            labels={"cost_bps": "One-way cost (bps)", "alpha_ann": "Annualized FF4 alpha"},
+            hover_data=[
+                c
+                for c in ["alpha_t_nw", "sharpe", "ann_return", "avg_turnover", "avg_max_name_weight"]
+                if c in alpha_frontier.columns
+            ],
+        )
+        path = out_dir / f"alpha_frontier_{mode}.html"
         fig.write_html(path)
         outputs.append(str(path))
     events_path = cfg.processed_dir / f"events_linked_{mode}.parquet"

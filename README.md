@@ -60,7 +60,8 @@ Key outputs from the final cleaned run:
 - Matched CRSP daily event windows: 2,068,442 event-day rows and 26,799 events.
 - LightGBM mean monthly rank IC: 0.0428 over 71 OOS months.
 - Best 25 bps strategy variant: `pred_ensemble_q90_r1_signal`, annual return 30.4%,
-  Sharpe 1.33, Sortino 2.34, Newey-West t-stat 4.14.
+  Sharpe 1.33, Sortino 2.34, FF4 alpha 26.4%, alpha t-stat 3.95, Newey-West
+  t-stat 4.14.
 - Dashboard index: `artifacts/dashboard/index_full.html` in the private-output workspace.
 
 Remaining evidence caveats before manuscript-style claims:
