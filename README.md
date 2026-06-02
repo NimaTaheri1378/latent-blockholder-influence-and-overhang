@@ -1,5 +1,12 @@
 # Latent Blockholder Influence and Overhang
 
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![WRDS/EDGAR](https://img.shields.io/badge/Data-WRDS%20%2B%20EDGAR-1F6FEB)](docs/RUNBOOK.md)
+[![Point-in-Time](https://img.shields.io/badge/Design-point--in--time-2E7D32)](src/lbi/features.py)
+[![LightGBM Score](https://img.shields.io/badge/ML-LightGBM%20walk--forward-F2C811)](src/lbi/ml.py)
+[![25 bps Sharpe](https://img.shields.io/badge/Net%20Sharpe-1.48%20%40%2025%20bps-7A3E9D)](artifacts/tables/portfolio_summary_full.csv)
+[![FF4 Alpha](https://img.shields.io/badge/FF4%20Alpha-22.0%25%20%28t%3D3.86%29-B00020)](artifacts/tables/portfolio_factor_alpha_full.csv)
+
 **Question.** Can Schedule 13D/13G microdata reveal a tradable, point-in-time signal that
 separates blockholder influence from latent sale overhang?
 

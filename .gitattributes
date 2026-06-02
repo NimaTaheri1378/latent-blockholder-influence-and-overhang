@@ -1,0 +1,3 @@
+# Generated Plotly dashboard exports should not dominate GitHub Linguist stats.
+artifacts/dashboard/*.html linguist-generated=true
+artifacts/dashboard/*.html -diff
